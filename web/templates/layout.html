@@ -729,35 +729,35 @@ if ('serviceWorker' in navigator) {
           {{/* v2.38.0: a config change failed its post-apply checks — shown on every page until resolved */}}
           {{range .SyncHolds}}
           <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900" role="alert" data-sync-hold="{{.ServerID}}">
-            <div class="font-semibold">Config change on {{.ServerName}} was {{if .RolledBack}}rolled back{{else}}not applied cleanly{{end}} — your saved changes are <u>{{t $ "page.import.not"}}</u> {{t $ "page.layout.live"}}</div>
+            <div class="font-semibold">{{t $ "shell.config_change_on"}} {{.ServerName}} {{t $ "shell.was"}} {{if .RolledBack}}{{t $ "shell.rolled_back"}}{{else}}{{t $ "shell.not_applied_cleanly"}}{{end}} {{t $ "shell.your_saved_changes_are"}} <u>{{t $ "page.import.not"}}</u> {{t $ "page.layout.live"}}</div>
             <div class="text-xs mt-1 break-words">{{.Detail}}</div>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <form method="post" action="/servers/{{.ServerID}}/sync-reapply"><button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition">{{t $ "page.layout.re_apply_now"}}</button></form>
               <form method="post" action="/servers/{{.ServerID}}/sync-hold/clear"><button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-red-300 text-red-800 hover:bg-red-100 transition">{{t $ "page.layout.keep_the_rolled_back_config"}}</button></form>
-              <span class="text-xs text-red-700">{{fmtIn .At "2006-01-02 15:04:05"}} · automatic syncs for this server are paused until you choose</span>
+              <span class="text-xs text-red-700">{{fmtIn .At "2006-01-02 15:04:05"}} {{t $ "shell.automatic_syncs_for_this_server_are_paused"}}</span>
             </div>
           </div>
           {{end}}
           {{/* v2.42.1 (issue #74): the last sync to a server failed — shown on every page until a sync succeeds */}}
           {{range .SyncErrors}}
           <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="alert" data-sync-error="{{.ServerID}}">
-            <div class="font-semibold">Caddy on {{.ServerName}} rejected the last sync — your latest changes there are <u>{{t $ "page.import.not"}}</u> {{t $ "page.layout.live"}}</div>
+            <div class="font-semibold">{{t $ "shell.caddy_on"}} {{.ServerName}} {{t $ "shell.rejected_the_last_sync_your_latest_changes"}} <u>{{t $ "page.import.not"}}</u> {{t $ "page.layout.live"}}</div>
             <div class="text-xs mt-1 break-words font-mono">{{.Error}}</div>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <form method="post" action="/servers/{{.ServerID}}/sync-reapply"><button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition">{{t $ "page.layout.retry_sync_now"}}</button></form>
               <form method="post" action="/servers/{{.ServerID}}/sync-error/clear"><button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-amber-300 text-amber-900 hover:bg-amber-100 transition">{{t $ "dashboard.attention.dismiss"}}</button></form>
-              <span class="text-xs text-amber-800">{{fmtIn .At "2006-01-02 15:04:05"}} · fix the cause (a certificate file Caddy cannot open, for example), then retry</span>
+              <span class="text-xs text-amber-800">{{fmtIn .At "2006-01-02 15:04:05"}} {{t $ "shell.fix_the_cause_a_certificate_file_caddy"}}</span>
             </div>
           </div>
           {{end}}
           {{/* T-0976: non-admin routes the last sync left out because the Caddy checks every upstream connection and these cannot be checked — owners see their own, administrators all */}}
           {{range .SyncWarnings}}
           <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="status" data-sync-warning="{{.ServerID}}">
-            <div class="font-semibold">Not deployed on {{.ServerName}}: {{len .Skipped}} route{{if ne (len .Skipped) 1}}s{{end}} whose upstream connections cannot be checked.</div>
+            <div class="font-semibold">{{t $ "shell.not_deployed_on"}} {{.ServerName}}: {{len .Skipped}} {{if eq (len .Skipped) 1}}{{t $ "shell.route"}}{{else}}{{t $ "shell.routes"}}{{end}} {{t $ "shell.whose_upstream_connections_cannot_be_checked"}}</div>
             <ul class="text-xs mt-1 list-disc pl-5 space-y-0.5">
               {{range .Skipped}}<li><span class="font-mono break-all">{{.What}}</span> — {{.Why}}</li>{{end}}
             </ul>
-            <div class="text-xs mt-2 text-amber-800">This Caddy checks every upstream connection of a non-administrator route against internal addresses (DNS rebinding). PROXY protocol to the upstream, HTTP/3 to the upstream, an upstream TLS server name taken from the request, and transports other than <code>http</code> cannot be checked, so routes using them are left out. Remove that setting and save, or ask an administrator. This notice clears once a sync deploys every route. · {{fmtIn .At "2006-01-02 15:04:05"}}</div>
+            <div class="text-xs mt-2 text-amber-800">{{t $ "shell.this_caddy_checks_every_upstream_connection_of"}} <code>http</code> {{t $ "shell.cannot_be_checked_so_routes_using_them"}} {{fmtIn .At "2006-01-02 15:04:05"}}</div>
           </div>
           {{end}}
           {{/* Issue #183: what a save or clone did to a route's CrowdSec exclusion. */}}
@@ -791,7 +791,7 @@ if ('serviceWorker' in navigator) {
         </div>
         <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "page.layout.dashboard"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g d</kbd></dd></div>
         <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "nav.proxy_hosts"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g p</kbd></dd></div>
-        <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">Redirections</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g r</kbd></dd></div>
+        <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "nav.redirections"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g r</kbd></dd></div>
         <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "dashboard.raw.heading"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g a</kbd></dd></div>
         <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "nav.certificates"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g c</kbd></dd></div>
         <div class="flex items-center justify-between"><dt class="text-ink-700 dark:text-slate-300">{{t $ "nav.analytics"}}</dt><dd><kbd class="font-mono text-xs bg-ink-100 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded border border-ink-200 dark:border-slate-600">g n</kbd></dd></div>
@@ -837,7 +837,7 @@ if ('serviceWorker' in navigator) {
            - max-height via CSS so the chat panel doesn't grow infinitely
              on a giant paste. */}}
       <form id="ai-form" class="flex items-end gap-2 p-3 border-t border-ink-100 dark:border-slate-700">
-        <textarea id="ai-input" rows="1" placeholder="Type your question — Shift+Enter for newline" autocomplete="off"
+        <textarea id="ai-input" rows="1" placeholder="{{t $ "shell.type_your_question_shift_enter_for_newline"}}" autocomplete="off"
                   class="flex-1 rounded-lg border border-ink-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-ink-900 dark:text-slate-100 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition font-sans resize-none leading-relaxed"
                   style="max-height: 8rem; min-height: 2.4rem; overflow-y:auto;"></textarea>
         <button type="submit" id="ai-submit" class="shrink-0 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition disabled:opacity-50">{{t $ "page.layout.send"}}</button>
@@ -996,7 +996,7 @@ if ('serviceWorker' in navigator) {
             // Surface the very first refresh failure so the user sees why
             // login is broken without having to click submit first.
             if (!hidden.value) {
-              showStatus("reCAPTCHA setup problem: " + lastError + ". Check the site key + domain list in the reCAPTCHA admin console, or open the browser console for Google's detailed error.", true);
+              showStatus({{t $ "account.captcha.recaptcha_setup_problem"}} + lastError + {{t $ "account.captcha.check_the_site_key_domain_list_in"}}, true);
             }
           });
         } catch (err) {
@@ -1024,7 +1024,7 @@ if ('serviceWorker' in navigator) {
       // so the user knows WHY submit isn't working instead of guessing.
       setTimeout(function() {
         if (!apiLoaded) {
-          showStatus("Security check couldn't load. Disable ad blockers for this site and reload.", true);
+          showStatus({{t $ "account.captcha.security_check_couldn_t_load_disable_ad"}}, true);
         }
       }, 6000);
 
@@ -1041,22 +1041,22 @@ if ('serviceWorker' in navigator) {
         if (hidden.value) { hideStatus(); return; }
         if (typeof grecaptcha === 'undefined' || typeof grecaptcha.execute !== 'function') {
           e.preventDefault();
-          showStatus("Security check hasn't loaded yet. Check your ad blocker / network, then try again. " + (lastError ? "(" + lastError + ")" : ""), true);
+          showStatus({{t $ "account.captcha.security_check_hasn_t_loaded_yet_check"}} + (lastError ? "(" + lastError + ")" : ""), true);
           return;
         }
         e.preventDefault();
-        showStatus("Verifying…", false);
+        showStatus({{t $ "account.captcha.verifying"}}, false);
         grecaptcha.ready(function() {
           grecaptcha.execute(siteKey, {action: action}).then(function(token) {
             if (!token) {
-              showStatus("Security check returned no token. Reload the page.", true);
+              showStatus({{t $ "account.captcha.security_check_returned_no_token_reload_the"}}, true);
               return;
             }
             hidden.value = token;
             submitting = true;
             form.submit();
           }).catch(function(err) {
-            showStatus("reCAPTCHA rejected request: " + describeErr(err) + ". Verify site key + allowed domains in reCAPTCHA admin, or see browser console for details.", true);
+            showStatus({{t $ "account.captcha.recaptcha_rejected_request"}} + describeErr(err) + {{t $ "account.captcha.verify_site_key_allowed_domains_in_recaptcha"}}, true);
           });
         });
       });
@@ -1218,9 +1218,9 @@ if ('serviceWorker' in navigator) {
     {{if eq .DNSDefaultRecordType "CNAME"}}
     <p id="dns-default-cname-note" class="text-xs text-ink-500 mb-3">{{t . "proxy.dns.default_cname_note"}} <span class="font-mono text-ink-700">{{.DNSDefaultCNAMETarget}}</span>. {{t . "proxy.dns.default_cname_note_settings"}}</p>
     {{else if .CurrentServerIP}}
-    <p class="text-xs text-ink-500 mb-3">A records will point at <span class="font-mono text-ink-700">{{.CurrentServerIP}}</span> (this server's public IP). Change per-server IPs under <a href="/settings" class="text-brand-600 hover:underline">Settings → DNS</a>.</p>
+    <p class="text-xs text-ink-500 mb-3">{{t $ "shell.a_records_will_point_at"}} <span class="font-mono text-ink-700">{{.CurrentServerIP}}</span> {{t $ "shell.this_server_s_public_ip_change_per"}} <a href="/settings" class="text-brand-600 hover:underline">{{t $ "shell.settings_dns"}}</a>.</p>
     {{else}}
-    <p class="text-xs text-amber-700 mb-3">No public IP is configured. Set one under <a href="/settings" class="text-brand-600 hover:underline">Settings → DNS</a> to create A records, use a CNAME record, or turn that option off below for DNS-01 only.</p>
+    <p class="text-xs text-amber-700 mb-3">{{t $ "shell.no_public_ip_is_configured_set_one"}} <a href="/settings" class="text-brand-600 hover:underline">{{t $ "shell.settings_dns"}}</a> {{t $ "shell.to_create_a_records_use_a_cname"}}</p>
     {{end}}
 {{end}}
 {{define "dns_record_controls"}}

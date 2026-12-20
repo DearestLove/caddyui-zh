@@ -12,7 +12,7 @@
   <p class="text-sm font-medium text-green-800 mb-2">{{t $ "page.api_tokens.token_created_copy_it_now_it_will_not_be_shown_a"}}</p>
   <div class="flex items-center gap-2">
     <code id="new-token" class="flex-1 font-mono text-xs bg-white border border-green-300 rounded-lg px-3 py-2 select-all break-all text-green-900">{{.CreatedToken}}</code>
-    <button type="button" onclick="(function(){var el=document.getElementById('new-token');navigator.clipboard&&navigator.clipboard.writeText(el.textContent).then(function(){var b=el.nextElementSibling;b.textContent='Copied!';setTimeout(function(){b.textContent='Copy'},2000)}).catch(function(){el.select()});})()" class="shrink-0 text-xs bg-green-100 hover:bg-green-200 text-green-800 font-medium px-3 py-2 rounded-lg transition">{{t $ "ui.copy"}}</button>
+    <button type="button" onclick="(function(){var el=document.getElementById('new-token');navigator.clipboard&&navigator.clipboard.writeText(el.textContent).then(function(){var b=el.nextElementSibling;b.textContent={{t $ "account.copied"}};setTimeout(function(){b.textContent={{t $ "ui.copy"}}},2000)}).catch(function(){el.select()});})()" class="shrink-0 text-xs bg-green-100 hover:bg-green-200 text-green-800 font-medium px-3 py-2 rounded-lg transition">{{t $ "ui.copy"}}</button>
   </div>
   <p class="text-xs text-green-700 mt-2">{{t $ "page.api_tokens.use_as"}} <code class="font-mono bg-green-100 px-1 rounded">Authorization: Bearer &lt;token&gt;</code></p>
 </div>
@@ -74,9 +74,9 @@
           {{if .Expired}}<span class="ml-1.5 text-[10px] bg-red-100 text-red-700 font-medium px-1.5 py-0.5 rounded-full">{{t $ "page.api_tokens.expired"}}</span>{{end}}
         </td>
         <td class="px-4 py-3 text-xs text-ink-500 hidden sm:table-cell">{{fmtDate .CreatedAt}}</td>
-        <td class="px-4 py-3 text-xs text-ink-500 hidden md:table-cell">{{if .LastUsedAt.Valid}}{{fmtRel .LastUsedAt.Time}}{{else}}Never{{end}}</td>
+        <td class="px-4 py-3 text-xs text-ink-500 hidden md:table-cell">{{if .LastUsedAt.Valid}}{{fmtRel $ .LastUsedAt.Time}}{{else}}{{t $ "manage.token.unused"}}{{end}}</td>
         <td class="px-4 py-3 text-xs hidden md:table-cell {{if .Expired}}text-red-600{{else if .ExpiresAt.Valid}}text-ink-600{{else}}text-ink-400{{end}}">
-          {{if .ExpiresAt.Valid}}{{fmtDate .ExpiresAt.Time}}{{else}}Never{{end}}
+          {{if .ExpiresAt.Valid}}{{fmtDate .ExpiresAt.Time}}{{else}}{{t $ "manage.token.no_expiry"}}{{end}}
         </td>
         <td class="px-4 py-3 hidden lg:table-cell">
           {{if eq .Scopes "read_only"}}
@@ -88,7 +88,7 @@
           {{end}}
         </td>
         <td class="px-4 py-3 text-right">
-          <form method="post" action="/api-tokens/{{.ID}}/revoke" onsubmit="return confirm('Revoke token «{{.Name}}»? Any scripts using it will stop working.')">
+          <form method="post" action="/api-tokens/{{.ID}}/revoke" onsubmit="return confirm({{t $ "manage.token.revoke" "name" .Name}})">
             <button class="text-xs text-red-500 hover:text-red-700 font-medium transition">{{t $ "page.api_tokens.revoke"}}</button>
           </form>
         </td>

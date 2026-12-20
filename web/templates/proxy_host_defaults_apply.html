@@ -38,7 +38,7 @@
     {{range .Fields}}
     <label class="flex items-start gap-2 text-xs text-ink-700 cursor-pointer">
       <input type="checkbox" name="field" value="{{.Field}}" {{if .Selected}}checked{{end}} class="mt-0.5 rounded border-ink-300 text-brand-600 focus:ring-brand-500">
-      <span>{{.Label}} <code class="font-mono text-ink-500 break-all">{{.Value}}</code></span>
+      <span>{{t $ (printf "proxy_field.%s" .Field)}} <code class="font-mono text-ink-500 break-all">{{.Value}}</code></span>
     </label>
     {{end}}
   </div>
@@ -75,7 +75,7 @@
       <tbody class="divide-y divide-ink-50">
         {{range .Changes}}
         <tr data-apply-change="{{.Field}}">
-          <td class="py-1 pr-3 text-ink-700">{{.Label}}</td>
+          <td class="py-1 pr-3 text-ink-700">{{t $ (printf "proxy_field.%s" .Field)}}</td>
           <td class="py-1 pr-3 font-mono text-ink-500 break-all">{{.From}}</td>
           <td class="py-1 font-mono text-ink-900 break-all">{{.To}}</td>
         </tr>

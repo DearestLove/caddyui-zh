@@ -388,7 +388,7 @@ func TestGuardedSwitchOffScrubsLayer4Preview(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := models.Layer4Proxy{Name: "ssh", Protocol: "tcp", ListenPort: 2222, UpstreamHost: "10.0.0.5", UpstreamPort: 22, Enabled: true}
-	_ = f.s.previewLayer4Validate(f.sid, &p)
+	_ = f.s.previewLayer4Validate("en", f.sid, &p)
 	if pushedMention(f, `"dial":"a:1"`) == 0 {
 		t.Fatal("the layer4 preview pushed nothing")
 	}

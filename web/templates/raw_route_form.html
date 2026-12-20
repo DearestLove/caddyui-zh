@@ -1,18 +1,16 @@
-{{define "title"}}{{if .Row.ID}}Edit{{else}}New{{end}} Advanced Route · CaddyUI{{end}}
+{{define "title"}}{{if .Row.ID}}{{t $ "cr.edit_advanced_route"}}{{else}}{{t $ "cr.new_advanced_route"}}{{end}} · CaddyUI{{end}}
 {{define "content"}}
 <div class="mb-8">
   <a href="/raw-routes" class="text-xs text-ink-500 hover:text-ink-900 transition inline-flex items-center gap-1">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="15 18 9 12 15 6"/></svg>
-    Back to advanced routes
+    {{t $ "cr.back_to_advanced_routes"}}
   </a>
-  <h1 class="text-2xl font-semibold tracking-tight text-ink-900 mt-2">{{if .Row.ID}}Edit Advanced Route{{else}}New Advanced Route{{end}}</h1>
+  <h1 class="text-2xl font-semibold tracking-tight text-ink-900 mt-2">{{if .Row.ID}}{{t $ "cr.edit_advanced_route"}}{{else}}{{t $ "cr.new_advanced_route"}}{{end}}</h1>
   <p class="text-sm text-ink-500 mt-1 max-w-2xl">
-    The JSON below is sent to Caddy verbatim inside <code class="font-mono text-xs bg-ink-100 px-1 rounded">apps.http.servers.srv0.routes[]</code>.
-    It must be a single route object with <code class="font-mono text-xs bg-ink-100 px-1 rounded">match</code>,
-    <code class="font-mono text-xs bg-ink-100 px-1 rounded">handle</code>, and usually
-    <code class="font-mono text-xs bg-ink-100 px-1 rounded">terminal: true</code>.
-    To enter routes in Caddyfile syntax instead, use
-    <a href="/caddyfile-import" class="text-brand-600 hover:text-brand-700">Paste Caddyfile</a>.
+    {{t $ "cr.route.json_path"}} <code class="font-mono text-xs bg-ink-100 px-1 rounded">apps.http.servers.srv0.routes[]</code>{{t $ "cr.it_must_be_a_single_route_object_with"}} <code class="font-mono text-xs bg-ink-100 px-1 rounded">match</code>,
+    <code class="font-mono text-xs bg-ink-100 px-1 rounded">handle</code>{{t $ "cr.and_usually"}}
+    <code class="font-mono text-xs bg-ink-100 px-1 rounded">terminal: true</code>{{t $ "cr.route.caddyfile_hint"}}
+    <a href="/caddyfile-import" class="text-brand-600 hover:text-brand-700">{{t $ "cr.paste_caddyfile"}}</a>.
   </p>
 </div>
 
@@ -22,9 +20,9 @@
 
 <form method="post" action="{{if .Row.ID}}/raw-routes/{{.Row.ID}}{{else}}/raw-routes{{end}}" class="bg-white border border-ink-200 rounded-xl shadow-card p-6 space-y-5 max-w-3xl">
   <div>
-    <label class="block text-sm font-medium text-ink-800 mb-1.5">Label</label>
-    <input name="label" value="{{.Row.Label}}" required placeholder="e.g. cloud.example.com (complex)" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition" />
-    <p class="text-xs text-ink-500 mt-1.5">For display only — pick something recognisable.</p>
+    <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "ui.label"}}</label>
+    <input name="label" value="{{.Row.Label}}" required placeholder="{{t $ "cr.e_g_cloud_example_com_complex"}}" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition" />
+    <p class="text-xs text-ink-500 mt-1.5">{{t $ "cr.route.label_hint"}}</p>
   </div>
 
   {{/* v2.9.228: Caddyfile / JSON tabbed editor.
@@ -41,29 +39,29 @@
       </div>
       <button type="button" id="route-validate-btn" class="text-xs px-3 py-1.5 border border-ink-200 rounded-lg hover:bg-ink-50 transition inline-flex items-center gap-1.5">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="20 6 9 17 4 12"/></svg>
-        Validate
+        {{t $ "cr.validate"}}
       </button>
     </div>
     <span id="route-validate-result" class="text-xs hidden mb-2 inline-block"></span>
     <div id="pane-caddyfile">
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Caddyfile source <span class="text-ink-400 font-normal text-xs">({{if .Row.CaddyfileSrc}}edit and Save to re-adapt{{else}}preferred — adapted to JSON via Caddy on save{{end}})</span></label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "cr.caddyfile_source"}} <span class="text-ink-400 font-normal text-xs">({{if .Row.CaddyfileSrc}}{{t $ "cr.edit_and_save_to_re_adapt"}}{{else}}{{t $ "cr.route.adapt_on_save"}}{{end}})</span></label>
       <textarea name="caddyfile_src" rows="14" spellcheck="false" placeholder="example.com {&#10;    reverse_proxy backend:8080&#10;    encode gzip&#10;}" class="w-full rounded-lg border border-ink-200 px-3 py-2.5 font-mono text-xs bg-ink-900 text-ink-100 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">{{.Row.CaddyfileSrc}}</textarea>
-      <p class="text-xs text-ink-500 mt-1.5">Filled? Caddy's <code class="font-mono bg-ink-100 px-1 rounded">/adapt</code> runs on save and the JSON tab is auto-regenerated. Empty? Use the JSON tab instead.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "cr.filled_caddy_s"}} <code class="font-mono bg-ink-100 px-1 rounded">/adapt</code> {{t $ "cr.route.adapt_help"}}</p>
     </div>
     <div id="pane-json" class="hidden">
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Route JSON <span class="text-ink-400 font-normal text-xs">(auto-regenerated from Caddyfile when that tab is filled — edits here are ignored in that case)</span></label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "cr.route_json"}} <span class="text-ink-400 font-normal text-xs">{{t $ "cr.route.generated_json_hint"}}</span></label>
       <textarea name="json_data" rows="18" spellcheck="false" placeholder='{"match":[{"host":["example.com"]}],"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"backend:8080"}]}],"terminal":true}' class="w-full rounded-lg border border-ink-200 px-3 py-2.5 font-mono text-xs bg-ink-50 focus:bg-white text-ink-800 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">{{prettyJSON .Row.JSONData}}</textarea>
-      <p class="text-xs text-ink-500 mt-1.5">Must be valid JSON. Tip: paste an existing route as a starting point, or use the Caddyfile tab and let Caddy generate this for you.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "cr.route.json_help"}}</p>
     </div>
   </div>
 
   {{/* v2.36.1 (issue #64): own listener(s). Filled from the Caddyfile block's
        site address when it names a custom port; editable for JSON-only routes. */}}
   <div class="mt-4">
-    <label class="block text-sm font-medium text-ink-800 mb-1.5">Listen on <span class="text-ink-400 font-normal text-xs">(optional)</span></label>
+    <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "cr.listen_on"}} <span class="text-ink-400 font-normal text-xs">{{t $ "cr.optional"}}</span></label>
     <input type="text" name="listen" value="{{.Row.ListenDisplay}}" placeholder=":7070"
       class="w-full max-w-sm rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-    <p class="text-xs text-ink-500 mt-1">Give this route its own port(s), comma-separated — e.g. <code class="font-mono bg-ink-100 px-1 rounded">:7070</code> for a load-balancer health check. A Caddyfile block whose site address names a port (<code class="font-mono bg-ink-100 px-1 rounded">:7070 { … }</code>) fills this in automatically and takes precedence. Leave blank to serve on the normal :443/:80 listeners; ports 80 and 443 always mean those.</p>
+    <p class="text-xs text-ink-500 mt-1">{{t $ "cr.route.listen_examples"}} <code class="font-mono bg-ink-100 px-1 rounded">:7070</code> {{t $ "cr.route.listen_port"}}<code class="font-mono bg-ink-100 px-1 rounded">:7070 { … }</code>{{t $ "cr.route.port_precedence"}}</p>
   </div>
 
   {{/* v2.7.1: TLS Certificate collapsed to match proxy-host and
@@ -72,23 +70,22 @@
        non-default cert is already picked. */}}
   <details class="pt-4 border-t border-ink-100"{{if gt .Row.CertificateID 0}} open{{end}}>
     <summary class="cursor-pointer select-none text-xs uppercase tracking-wider text-ink-500 hover:text-ink-700 font-medium transition">
-      TLS Certificate <span class="font-normal normal-case">(optional, defaults to auto Let's Encrypt)</span>
+      {{t $ "cr.tls_certificate"}} <span class="font-normal normal-case">{{t $ "cr.optional_defaults_to_auto_let_s_encrypt"}}</span>
     </summary>
     <div class="mt-3">
       <select name="certificate_id" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-        <option value="0" {{if eq .Row.CertificateID 0}}selected{{end}}>Auto (Let's Encrypt / ZeroSSL)</option>
+        <option value="0" {{if eq .Row.CertificateID 0}}selected{{end}}>{{t $ "cr.auto_let_s_encrypt_zerossl"}}</option>
         {{range .Certificates}}
         <option value="{{.ID}}" {{if eq $.Row.CertificateID .ID}}selected{{end}}>{{.Name}} — {{.Domains}}</option>
         {{end}}
       </select>
       <p class="text-xs text-ink-500 mt-1.5">
-        Pick a custom cert to bind to the hostnames in this route's <code class="font-mono bg-ink-100 px-1 rounded">match.host</code>,
-        or leave Auto to let Caddy manage it. <a href="/certificates" class="text-brand-600 hover:text-brand-700">Manage certificates &rarr;</a>
+        {{t $ "cr.route.cert_match"}} <code class="font-mono bg-ink-100 px-1 rounded">match.host</code>{{t $ "cr.or_leave_auto_to_let_caddy_manage_it"}} <a href="/certificates" class="text-brand-600 hover:text-brand-700">{{t $ "cr.manage_certificates"}}</a>
       </p>
       {{/* Issue #121: shown (and the picker + Force SSL disabled) while every
            site address in the Caddyfile is an explicit http:// address. */}}
       <p id="tls-http-only-note" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-        This route uses an explicit <code class="font-mono">http://</code> address, so it is served as plain HTTP: no certificate is used and CaddyUI won't wait for HTTPS. The certificate and Force&nbsp;SSL settings are ignored.
+        {{t $ "cr.this_route_uses_an_explicit"}} <code class="font-mono">http://</code> {{t $ "cr.route.http_only"}}
       </p>
     </div>
   </details>
@@ -163,28 +160,28 @@
   {{$profile := .Row.DNSProfileID}}
   <details class="pt-4 border-t border-ink-100"{{if $provider}} open{{end}}>
     <summary class="cursor-pointer select-none text-xs uppercase tracking-wider text-ink-500 hover:text-ink-700 font-medium transition">
-      Managed DNS
+      {{t $ "cr.managed_dns"}}
     </summary>
-    <p class="text-xs text-ink-400 mt-3 mb-3">Choose credentials and the authoritative zone for Let's Encrypt's <strong>DNS-01</strong> challenge. Public A-record creation for each <code class="font-mono bg-ink-100 px-1 rounded">match.host</code> is optional for internal or split-DNS routes.</p>
+    <p class="text-xs text-ink-400 mt-3 mb-3">{{t $ "cr.dns.challenge_credentials"}} <strong>DNS-01</strong> {{t $ "cr.dns.route_a_record"}} <code class="font-mono bg-ink-100 px-1 rounded">match.host</code> {{t $ "cr.dns.route_private"}}</p>
     {{template "dns_record_default_note" .}}
 
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
       <div class="sm:col-span-4">
-        <label class="block text-sm font-medium text-ink-800 mb-1.5">DNS credentials</label>
+        <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "cr.dns_credentials"}}</label>
         <input type="hidden" id="dns-provider-hidden" name="dns_provider" value="{{$provider}}" />
         <select id="dns-provider-select" name="dns_profile_id"
           class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-          <option value="" data-provider="" {{if eq $provider ""}}selected{{end}}>None</option>
+          <option value="" data-provider="" {{if eq $provider ""}}selected{{end}}>{{t $ "cr.none"}}</option>
           {{range .DNSProfiles}}
           <option value="{{.ID}}" data-provider="{{.ProviderID}}" {{if and (eq $profile "") (eq $provider .ProviderID) .Legacy}}selected{{else if eq $profile .ID}}selected{{end}}>{{.DisplayName}}</option>
           {{end}}
         </select>
       </div>
       <div id="dns-zone-wrap" class="sm:col-span-8 {{if eq $provider ""}}hidden{{end}}">
-        <label class="block text-sm font-medium text-ink-800 mb-1.5">Zone / Domain</label>
+        <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "cr.zone_domain"}}</label>
         <select id="dns-zone-select" name="dns_zone_id"
           class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-          <option value="">{{if eq $provider ""}}Select a provider first{{else}}Loading zones…{{end}}</option>
+          <option value="">{{if eq $provider ""}}{{t $ "cr.select_a_provider_first"}}{{else}}{{t $ "cr.loading_zones"}}{{end}}</option>
         </select>
         <input type="hidden" id="dns-zone-name" name="dns_zone_name" value="{{.Row.DNSZoneName}}" />
         <p id="dns-zone-hint" class="text-xs text-ink-400 mt-1 hidden"></p>
@@ -203,19 +200,19 @@
 
     <label class="mt-3 flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer">
       <input id="dns-create-record" type="checkbox" name="dns_create_record" {{if not .Row.DNSSkipRecord}}checked{{end}} class="mt-0.5 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
-      <span>{{t $ "proxy.dns.create_records"}}<span class="block text-xs text-ink-500 mt-0.5 font-normal">Turn off for internal or split-DNS services. DNS-01 TXT records remain enabled.</span></span>
+      <span>{{t $ "proxy.dns.create_records"}}<span class="block text-xs text-ink-500 mt-0.5 font-normal">{{t $ "cr.dns.skip_a_record"}}</span></span>
     </label>
 
     {{template "dns_record_status" .}}
     {{if .Row.DNSRecordID}}
     {{if eq .Row.DNSManagedType "CNAME"}}
-    <p class="text-xs text-green-600 mt-3">✓ {{t $ "proxy.dns.cname_active"}} <span class="font-mono">{{.Row.DNSManagedTarget}}</span> &mdash; record ID: <span class="font-mono break-all">{{.Row.DNSRecordID}}</span></p>
+    <p class="text-xs text-green-600 mt-3">✓ {{t $ "proxy.dns.cname_active"}} <span class="font-mono">{{.Row.DNSManagedTarget}}</span> {{t $ "cr.dns.record_id"}} <span class="font-mono break-all">{{.Row.DNSRecordID}}</span></p>
     {{else}}
-    <p class="text-xs text-green-600 mt-3">✓ DNS record active &mdash; record ID: <span class="font-mono break-all">{{.Row.DNSRecordID}}</span></p>
+    <p class="text-xs text-green-600 mt-3">{{t $ "cr.dns_record_active_record_id"}} <span class="font-mono break-all">{{.Row.DNSRecordID}}</span></p>
     {{end}}
     {{end}}
     {{if and .Row.DNSProvider .Row.DNSSkipRecord}}
-    <p class="text-xs text-blue-600 mt-3">DNS-01 only &mdash; public A-record creation is disabled.</p>
+    <p class="text-xs text-blue-600 mt-3">{{t $ "cr.dns.txt_only"}}</p>
     {{end}}
 
     {{/* v2.5.6: existing-record warning. The "Override" path was removed —
@@ -231,7 +228,7 @@
         <div class="flex-1 min-w-0">
           <div id="dns-record-warn-msg" class="font-medium"></div>
           <div id="dns-record-warn-detail" class="mt-1 font-mono text-[11px] opacity-80 break-all"></div>
-          <div id="dns-record-warn-help" class="mt-2 opacity-90">Delete the existing record in your provider's console, then save again — CaddyUI won't overwrite records it didn't create.</div>
+          <div id="dns-record-warn-help" class="mt-2 opacity-90">{{t $ "cr.dns.delete_existing"}}</div>
         </div>
       </div>
     </div>
@@ -239,11 +236,11 @@
   {{end}}
 
   <div class="pt-2">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-3">Options</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-3">{{t $ "cr.options"}}</div>
     <div class="grid grid-cols-2 gap-3">
-      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer"><input type="checkbox" name="enabled" {{if .Row.Enabled}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> Enabled (send to Caddy on sync)</label>
-      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer"><input type="checkbox" name="ssl_forced" {{if .Row.ForceSSL}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> Force SSL (HTTPS redirect)</label>
-      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer col-span-2"><input type="checkbox" name="block_common_exploits" {{if .Row.BlockCommonExploits}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> Block common exploits</label>
+      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer"><input type="checkbox" name="enabled" {{if .Row.Enabled}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> {{t $ "cr.enabled_send_to_caddy_on_sync"}}</label>
+      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer"><input type="checkbox" name="ssl_forced" {{if .Row.ForceSSL}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> {{t $ "cr.force_ssl_https_redirect"}}</label>
+      <label class="flex items-center gap-2.5 text-sm text-ink-700 cursor-pointer col-span-2"><input type="checkbox" name="block_common_exploits" {{if .Row.BlockCommonExploits}}checked{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" /> {{t $ "cr.block_common_exploits"}}</label>
     </div>
   </div>
 
@@ -264,19 +261,19 @@
       <input type="checkbox" name="node_local" id="node-local" {{if .Row.NodeLocal}}checked{{end}}
         class="mt-0.5 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
       <span>
-        <span class="text-sm text-ink-800 font-medium">This route is node-local — never sync it to other servers</span>
-        <span class="block text-xs text-ink-500 mt-0.5">Use when the route's upstreams only resolve on this node — Docker service names, VPN addresses, loopback ports. Full fleet syncs and “Also deploy to” will skip it and report it as skipped.</span>
+        <span class="text-sm text-ink-800 font-medium">{{t $ "cr.route.node_local"}}</span>
+        <span class="block text-xs text-ink-500 mt-0.5">{{t $ "cr.route.node_local_hint"}}</span>
       </span>
     </label>
 
     <div id="deploy-targets"{{if .Row.NodeLocal}} class="hidden"{{end}}>
-      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-2">Also deploy to</div>
-      <p class="text-xs text-ink-400 mb-3">Push a copy of this advanced route to additional servers at the same time. Certificates are not mirrored — each server will use its own auto-SSL.</p>
+      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-2">{{t $ "cr.also_deploy_to"}}</div>
+      <p class="text-xs text-ink-400 mb-3">{{t $ "cr.route.deploy_hint"}}</p>
       <div class="space-y-2">
         {{range .OtherServers}}
         <label class="flex items-center gap-2.5 cursor-pointer select-none">
           <input type="checkbox" name="deploy_to" value="{{.ID}}" {{if .IsDefaultDeployTarget}}checked disabled{{end}} class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
-          <span class="text-sm text-ink-700 font-medium">{{.Name}}</span>{{if .IsDefaultDeployTarget}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5 shrink-0" title="A default deployment target of this server — always deployed to. Change it under Caddy Fleet → edit this server.">default</span>{{end}}
+          <span class="text-sm text-ink-700 font-medium">{{.Name}}</span>{{if .IsDefaultDeployTarget}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5 shrink-0" title="{{t $ "cr.default_target_help"}}">{{t $ "cr.default"}}</span>{{end}}
           {{if eq .Status "online"}}<span class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>{{else if eq .Status "offline"}}<span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>{{else}}<span class="w-2 h-2 rounded-full bg-ink-300 shrink-0"></span>{{end}}
           <span class="text-xs text-ink-400 font-mono truncate">{{.AdminURL}}</span>
         </label>
@@ -298,25 +295,25 @@
 
   {{if .Users}}
   <div class="pt-4 border-t border-ink-100">
-    <label class="block text-sm font-medium text-ink-800 mb-1.5">Owner <span class="text-ink-400 font-normal">(admin only)</span></label>
+    <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "ui.owner"}} <span class="text-ink-400 font-normal">{{t $ "cr.admin_only"}}</span></label>
     <select name="owner_id" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-      <option value="0" {{if not .Row.OwnerID.Valid}}selected{{end}}>Global (admin — managed by you)</option>
+      <option value="0" {{if not .Row.OwnerID.Valid}}selected{{end}}>{{t $ "cr.global_admin_managed_by_you"}}</option>
       {{range .Users}}
       <option value="{{.ID}}" {{if and $.Row.OwnerID.Valid (eq $.Row.OwnerID.Int64 .ID)}}selected{{end}}>{{.Email}}{{if .Name}} — {{.Name}}{{end}}</option>
       {{end}}
     </select>
-    <p class="text-xs text-ink-500 mt-1.5">Hand this advanced route off to a specific customer — they'll see and manage it in their own dashboard.</p>
+    <p class="text-xs text-ink-500 mt-1.5">{{t $ "cr.route.owner_hint"}}</p>
   </div>
   {{end}}
 
   <div class="flex items-center gap-3 pt-4 border-t border-ink-100">
-    <button class="inline-flex items-center bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm px-5 py-2 rounded-lg shadow-sm transition">{{if .Row.ID}}Save changes{{else}}Create{{end}}</button>
-    <a href="/raw-routes" class="text-sm text-ink-500 hover:text-ink-900 transition">Cancel</a>
+    <button class="inline-flex items-center bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm px-5 py-2 rounded-lg shadow-sm transition">{{if .Row.ID}}{{t $ "cr.save_changes"}}{{else}}{{t $ "cr.create"}}{{end}}</button>
+    <a href="/raw-routes" class="text-sm text-ink-500 hover:text-ink-900 transition">{{t $ "ui.cancel"}}</a>
   </div>
 </form>
 
 <details class="mt-6 max-w-3xl">
-  <summary class="cursor-pointer text-sm text-ink-500 hover:text-ink-700 transition">Example: reverse proxy with per-path routing</summary>
+  <summary class="cursor-pointer text-sm text-ink-500 hover:text-ink-700 transition">{{t $ "cr.route.path_example"}}</summary>
   <pre class="mt-2 bg-ink-900 text-ink-100 text-xs p-4 rounded-lg overflow-x-auto">{
   "match": [{"host": ["app.example.com"]}],
   "handle": [{
@@ -375,10 +372,10 @@
   var userPickedZone = !!currentZoneID;
 
   var hints = {
-    'porkbun':   'Domain must have API Access toggled ON in the Porkbun control panel.',
-    'namecheap': 'Namecheap must have your server IP whitelisted against this API key.',
-    'godaddy':   'GoDaddy API access requires 10+ domains on your account or a Discount Domain Club membership.',
-    'route53':   'Amazon Route 53 requires IAM permissions to list hosted zones and manage record sets in the selected public zone.'
+    'porkbun':   '{{t $ "cr.dns.porkbun_hint"}}',
+    'namecheap': '{{t $ "cr.dns.namecheap_hint"}}',
+    'godaddy':   '{{t $ "cr.dns.godaddy_hint"}}',
+    'route53':   '{{t $ "cr.dns.route53_hint"}}'
   };
 
   function normDom(s) {
@@ -477,16 +474,16 @@
     } else {
       mismatchBox.classList.remove('hidden');
       if (mismatchMsg) {
-        mismatchMsg.textContent = '“' + fqdn + '” isn\'t a subdomain of “' +
-          (zname || 'the selected zone') +
-          '”. Save will be rejected — pick a zone whose apex matches the hostname, or set the provider to (none) to skip managed DNS.';
+        mismatchMsg.textContent = '“' + fqdn + '{{t $ "cr.isn_t_a_subdomain_of"}}' +
+          (zname || '{{t $ "cr.the_selected_zone"}}') +
+          '{{t $ "cr.dns.mismatch_help"}}';
       }
     }
   }
 
   function renderZones(providerID, zones, selectedID) {
     if (!zones || zones.length === 0) {
-      zoneSel.replaceChildren(new Option('No zones available', ''));
+      zoneSel.replaceChildren(new Option('{{t $ "cr.no_zones_available"}}', ''));
       syncZoneName();
       updateMismatchWarn();
       return;
@@ -522,7 +519,7 @@
       renderZones(providerID, cache[key], currentZoneID);
       return;
     }
-    zoneSel.replaceChildren(new Option('Loading zones…', ''));
+    zoneSel.replaceChildren(new Option('{{t $ "cr.loading_zones"}}', ''));
     fetch('/api/dns-zones?provider=' + encodeURIComponent(providerID) +
           '&profile=' + encodeURIComponent(selectedProfileID()))
       .then(function(r) { return r.json(); })
@@ -530,7 +527,7 @@
         if (data && data.error) {
           // textContent via new Option() — never innerHTML with server-
           // supplied error text, or we build an XSS sink here.
-          zoneSel.replaceChildren(new Option('Error: ' + String(data.error), ''));
+          zoneSel.replaceChildren(new Option('{{t $ "cr.error_prefix"}} ' + String(data.error), ''));
           syncZoneName();
           return;
         }
@@ -538,7 +535,7 @@
         renderZones(providerID, cache[key], currentZoneID);
       })
       .catch(function(e) {
-        zoneSel.replaceChildren(new Option('Failed to load zones: ' + String(e && e.message ? e.message : e), ''));
+        zoneSel.replaceChildren(new Option('{{t $ "cr.failed_to_load_zones"}} ' + String(e && e.message ? e.message : e), ''));
         syncZoneName();
       });
   }
@@ -553,7 +550,7 @@
     }
     if (v) loadZones(v);
     else {
-      zoneSel.replaceChildren(new Option('Select a provider first', ''));
+      zoneSel.replaceChildren(new Option('{{t $ "cr.select_a_provider_first"}}', ''));
       syncZoneName();
     }
   }
@@ -596,7 +593,7 @@
     warnBox.className = 'mt-3 rounded-lg border px-3 py-2 text-xs ' +
       (anyExisting ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/30 dark:border-amber-800 dark:text-amber-200' : 'bg-emerald-50 border-emerald-200 text-emerald-800');
     var cname = recordType() === 'CNAME';
-    warnMsg.textContent = cname ? 'Per-hostname CNAME check on save:' : 'Per-hostname A-record check on save:';
+    warnMsg.textContent = cname ? '{{t $ "cr.per_hostname_cname_check_on_save"}}' : '{{t $ "cr.per_hostname_a_record_check_on_save"}}';
     // Issue #179 review: DNS data and typed names are text, never markup.
     while (warnDetail.firstChild) warnDetail.removeChild(warnDetail.firstChild);
     rows.forEach(function(r) {
@@ -608,12 +605,12 @@
         line.appendChild(document.createTextNode('⚠ '));
         line.appendChild(name);
         line.appendChild(document.createTextNode(cname
-          ? ' — already holds ' + content + '; a CNAME can\'t share its name with any record, so the save will be refused'
-          : ' — already exists (' + content + '), CaddyUI will skip'));
+          ? ' {{t $ "cr.already_holds"}} ' + content + '{{t $ "cr.dns.cname_conflict"}}'
+          : ' {{t $ "cr.already_exists"}}' + content + '{{t $ "cr.caddyui_will_skip"}}'));
       } else {
         line.appendChild(document.createTextNode('✓ '));
         line.appendChild(name);
-        line.appendChild(document.createTextNode(' — will be created'));
+        line.appendChild(document.createTextNode(' {{t $ "cr.will_be_created"}}'));
       }
       warnDetail.appendChild(line);
     });
@@ -746,7 +743,7 @@
       btn.disabled = true;
       out.classList.remove('hidden','text-green-600','text-red-600','text-ink-500');
       out.classList.add('text-ink-500');
-      out.textContent = 'Validating…';
+      out.textContent = '{{t $ "cr.validating"}}';
       var fd = new FormData();
       fd.append('caddyfile_src', cfArea ? cfArea.value : '');
       fd.append('json_data',     jsArea ? jsArea.value : '');
@@ -760,14 +757,14 @@
             // gets parse + shape check (Caddy's admin API has no JSON-
             // only validate mode). Make the success message reflect that.
             out.textContent = (cfArea && cfArea.value.trim())
-              ? '✓ Caddyfile parses cleanly via /adapt'
-              : '✓ JSON parses and has the right shape (deeper validation happens at sync)';
+              ? '{{t $ "cr.caddyfile_parses_cleanly_via_adapt"}}'
+              : '{{t $ "cr.validation.json_success"}}';
           } else {
             out.classList.add('text-red-600');
-            out.textContent = '✗ ' + (d.error || 'Validation failed');
+            out.textContent = '✗ ' + (d.error || '{{t $ "cr.validation_failed"}}');
           }
         })
-        .catch(function(e){ out.classList.remove('text-ink-500'); out.classList.add('text-red-600'); out.textContent = '✗ Request failed: ' + e.message; })
+        .catch(function(e){ out.classList.remove('text-ink-500'); out.classList.add('text-red-600'); out.textContent = '{{t $ "cr.request_failed"}} ' + e.message; })
         .finally(function(){ btn.disabled = false; });
     });
   }

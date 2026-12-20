@@ -1,9 +1,9 @@
-{{define "title"}}{{.ClientIP}} · {{.Host}} · Analytics · CaddyUI{{end}}
+{{define "title"}}{{.ClientIP}} · {{.Host}} {{t $ "obs.analytics_caddyui"}}{{end}}
 {{define "content"}}
 <div class="flex justify-end mb-2">{{template "net_filter" (dict "Root" $ "Live" false)}}</div>
 {{$srv := "all"}}{{if ne .SelectedServerID 0}}{{$srv = .SelectedServerID}}{{end}}
-{{if .Blocked}}<div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Blocked <span class="font-mono">{{.Blocked}}</span> and re-synced Caddy.</div>{{end}}
-{{if .BlockErr}}<div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{{if eq .BlockErr "nohost"}}No managed host for <span class="font-mono">{{.Host}}</span> on this server to block on — use <strong>Block everywhere</strong> instead.{{else}}That wasn't a valid IP or CIDR — nothing was blocked.{{end}}</div>{{end}}
+{{if .Blocked}}<div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">{{t $ "obs.blocked"}} <span class="font-mono">{{.Blocked}}</span> {{t $ "obs.and_re_synced_caddy"}}</div>{{end}}
+{{if .BlockErr}}<div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{{if eq .BlockErr "nohost"}}{{t $ "obs.no_managed_host_for"}} <span class="font-mono">{{.Host}}</span> {{t $ "obs.on_this_server_to_block_on_use"}} <strong>{{t $ "obs.block_everywhere"}}</strong> {{t $ "obs.instead"}}{{else}}{{t $ "obs.that_wasn_t_a_valid_ip_or"}}{{end}}</div>{{end}}
 <div class="flex items-center gap-2 text-xs text-ink-500 mb-2">
   <a href="/analytics/{{urlquery .Host}}?window={{.WindowQuery}}&amp;server={{$srv}}" class="hover:text-ink-700 inline-flex items-center gap-1">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="15 18 9 12 15 6"/></svg>
@@ -13,17 +13,17 @@
 
 <div class="flex items-start justify-between mb-6 gap-6 flex-wrap">
   <div class="min-w-0">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Visitor</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.visitor"}}</div>
     <h1 class="text-2xl font-semibold tracking-tight text-ink-900 truncate font-mono">{{.ClientIP}}</h1>
     <p class="text-sm text-ink-500 mt-1">
-      {{.WindowLabel}} · {{.Views}} requests to <span class="font-medium text-ink-700">{{.Host}}</span> · handled by {{.ServerScopeName}}
+      {{.WindowLabel}} · {{.Views}} {{t $ "obs.requests_to"}} <span class="font-medium text-ink-700">{{.Host}}</span> {{t $ "obs.handled_by"}} {{.ServerScopeName}}
     </p>
   </div>
   <div class="inline-flex rounded-lg border border-ink-200 bg-white p-0.5 text-xs shadow-card">
-    {{$cur := .WindowLabel}}
-    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=1d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "last 24 hours"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">24 hours</a>
-    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=7d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "last 7 days"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">7 days</a>
-    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=30d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "last 30 days"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">30 days</a>
+    {{$cur := .WindowQuery}}
+    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=1d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "1d"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">{{t $ "obs.24_hours"}}</a>
+    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=7d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "7d"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">{{t $ "obs.7_days"}}</a>
+    <a href="/analytics/{{urlquery .Host}}/visitor?ip={{urlquery .ClientIP}}&amp;window=30d&amp;server={{$srv}}" class="px-3 py-1.5 rounded-md transition {{if eq $cur "30d"}}bg-brand-50 text-brand-700 font-medium{{else}}text-ink-600 hover:bg-ink-50{{end}}">{{t $ "obs.30_days"}}</a>
   </div>
 </div>
 
@@ -31,20 +31,20 @@
 {{/* ── Block this visitor (issue #100) ── */}}
 {{$ret := printf "/analytics/%s/visitor?ip=%s&window=%s&server=%v" (urlquery .Host) (urlquery .ClientIP) .WindowQuery $srv}}
 <div class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-white px-5 py-3 shadow-card">
-  <div class="text-sm text-ink-700">Block <span class="font-mono">{{.ClientIP}}</span>:</div>
+  <div class="text-sm text-ink-700">{{t $ "obs.block"}} <span class="font-mono">{{.ClientIP}}</span>:</div>
   <form method="post" action="/analytics/{{urlquery .Host}}/block?server={{$srv}}" class="inline">
     <input type="hidden" name="ip" value="{{.ClientIP}}" />
     <input type="hidden" name="scope" value="host" />
     <input type="hidden" name="return" value="{{$ret}}" />
-    <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 border border-amber-300 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition">On {{.Host}}</button>
+    <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 border border-amber-300 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition">{{t $ "obs.on"}} {{.Host}}</button>
   </form>
-  <form method="post" action="/analytics/{{urlquery .Host}}/block?server={{$srv}}" class="inline" onsubmit="return confirm('Block {{.ClientIP}} across every host on the fleet?');">
+  <form method="post" action="/analytics/{{urlquery .Host}}/block?server={{$srv}}" class="inline" onsubmit="return confirm({{t $ "obs.block_ip" "ip" .ClientIP}});">
     <input type="hidden" name="ip" value="{{.ClientIP}}" />
     <input type="hidden" name="scope" value="global" />
     <input type="hidden" name="return" value="{{$ret}}" />
-    <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium text-red-700 border border-red-300 hover:bg-red-50 px-3 py-1.5 rounded-lg transition">Everywhere (fleet-wide)</button>
+    <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium text-red-700 border border-red-300 hover:bg-red-50 px-3 py-1.5 rounded-lg transition">{{t $ "obs.everywhere_fleet_wide"}}</button>
   </form>
-  <span class="text-xs text-ink-400">Adds a <code class="font-mono">/32</code> (or <code class="font-mono">/128</code>) rule → 403. Manage under <a href="/settings/security" class="text-brand-600 hover:underline">Settings → Security</a> / the host form.</span>
+  <span class="text-xs text-ink-400">{{t $ "obs.adds_a"}} <code class="font-mono">/32</code> {{t $ "obs.or"}} <code class="font-mono">/128</code>{{t $ "obs.rule_403_manage_under"}} <a href="/settings/security" class="text-brand-600 hover:underline">{{t $ "obs.settings_security"}}</a> {{t $ "obs.the_host_form"}}</span>
 </div>
 {{end}}
 
@@ -53,22 +53,22 @@
 {{$ok := addInt .Status.S2xx .Status.S3xx}}
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Requests</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.requests_label"}}</div>
     <div class="mt-1 text-2xl font-semibold text-ink-900">{{.Views}}</div>
-    <div class="text-xs text-ink-400 mt-0.5">this visitor</div>
+    <div class="text-xs text-ink-400 mt-0.5">{{t $ "obs.this_visitor"}}</div>
   </div>
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Success rate</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.success_rate"}}</div>
     <div class="mt-1 text-2xl font-semibold text-ink-900">{{if gt $tot 0}}{{mulDivInt $ok 100 $tot}}%{{else}}—{{end}}</div>
-    <div class="text-xs text-ink-400 mt-0.5">2xx + 3xx of total</div>
+    <div class="text-xs text-ink-400 mt-0.5">{{t $ "obs.2xx_3xx_of_total"}}</div>
   </div>
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Errors</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "analytics.errors"}}</div>
     <div class="mt-1 text-2xl font-semibold text-ink-900">{{addInt .Status.S4xx .Status.S5xx}}</div>
     <div class="text-xs text-ink-400 mt-0.5">4xx + 5xx</div>
   </div>
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Status mix</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.status_mix"}}</div>
     <div class="mt-1 flex items-center gap-2 text-xs">
       <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>{{.Status.S2xx}}</span>
       <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>{{.Status.S3xx}}</span>
@@ -83,15 +83,15 @@
   {{/* ── Top paths by this visitor ── */}}
   <div class="bg-white border border-ink-200 rounded-xl shadow-card overflow-hidden">
     <div class="flex items-baseline justify-between px-5 pt-4 pb-2">
-      <div class="text-sm font-medium text-ink-800">Top paths</div>
-      <div class="text-xs text-ink-400">{{len .Paths}} shown</div>
+      <div class="text-sm font-medium text-ink-800">{{t $ "obs.top_paths"}}</div>
+      <div class="text-xs text-ink-400">{{len .Paths}} {{t $ "obs.shown"}}</div>
     </div>
     <table class="w-full text-sm">
       <thead class="bg-ink-50/50 text-left">
         <tr class="text-xs uppercase tracking-wider text-ink-500">
-          <th class="px-5 py-2.5 font-medium w-14">Method</th>
-          <th class="px-5 py-2.5 font-medium">Path</th>
-          <th class="px-5 py-2.5 font-medium text-right">Views</th>
+          <th class="px-5 py-2.5 font-medium w-14 whitespace-nowrap">{{t $ "ui.method"}}</th>
+          <th class="px-5 py-2.5 font-medium">{{t $ "ui.path"}}</th>
+          <th class="px-5 py-2.5 font-medium text-right">{{t $ "page.observe.views"}}</th>
         </tr>
       </thead>
       <tbody>
@@ -112,7 +112,7 @@
           </td>
         </tr>
         {{else}}
-        <tr><td colspan="3" class="px-5 py-10 text-center text-sm text-ink-400">No path data in this window.</td></tr>
+        <tr><td colspan="3" class="px-5 py-10 text-center text-sm text-ink-400">{{t $ "obs.no_path_data_in_this_window"}}</td></tr>
         {{end}}
       </tbody>
     </table>
@@ -121,14 +121,14 @@
   {{/* ── User agents ── */}}
   <div class="bg-white border border-ink-200 rounded-xl shadow-card overflow-hidden">
     <div class="flex items-baseline justify-between px-5 pt-4 pb-2">
-      <div class="text-sm font-medium text-ink-800">User agents</div>
-      <div class="text-xs text-ink-400">as sent by this IP</div>
+      <div class="text-sm font-medium text-ink-800">{{t $ "obs.user_agents"}}</div>
+      <div class="text-xs text-ink-400">{{t $ "obs.as_sent_by_this_ip"}}</div>
     </div>
     <table class="w-full text-sm">
       <thead class="bg-ink-50/50 text-left">
         <tr class="text-xs uppercase tracking-wider text-ink-500">
-          <th class="px-5 py-2.5 font-medium">User-Agent</th>
-          <th class="px-5 py-2.5 font-medium text-right">Count</th>
+          <th class="px-5 py-2.5 font-medium">{{t $ "obs.user_agent_header"}}</th>
+          <th class="px-5 py-2.5 font-medium text-right">{{t $ "obs.count"}}</th>
         </tr>
       </thead>
       <tbody>
@@ -138,7 +138,7 @@
           <td class="px-5 py-2 text-right text-ink-700 font-mono tabular-nums">{{.Count}}</td>
         </tr>
         {{else}}
-        <tr><td colspan="2" class="px-5 py-10 text-center text-sm text-ink-400">No user-agent data in this window.</td></tr>
+        <tr><td colspan="2" class="px-5 py-10 text-center text-sm text-ink-400">{{t $ "obs.no_user_agent_data_in_this_window"}}</td></tr>
         {{end}}
       </tbody>
     </table>
@@ -149,16 +149,16 @@
 {{if .ErrorDetails}}
 <div class="bg-white border border-ink-200 rounded-xl shadow-card overflow-hidden mb-6">
   <div class="flex items-baseline justify-between px-5 pt-4 pb-2">
-    <div class="text-sm font-medium text-ink-800">Error detail</div>
-    <div class="text-xs text-ink-400">exact status &amp; path · {{.WindowLabel}}</div>
+    <div class="text-sm font-medium text-ink-800">{{t $ "obs.error_detail"}}</div>
+    <div class="text-xs text-ink-400">{{t $ "obs.exact_status_path"}} {{.WindowLabel}}</div>
   </div>
   <table class="w-full text-sm">
     <thead class="bg-ink-50/50 text-left">
       <tr class="text-xs uppercase tracking-wider text-ink-500">
-        <th class="px-5 py-2.5 font-medium w-16">Status</th>
-        <th class="px-5 py-2.5 font-medium w-14">Method</th>
-        <th class="px-5 py-2.5 font-medium">Path</th>
-        <th class="px-5 py-2.5 font-medium text-right">Count</th>
+        <th class="px-5 py-2.5 font-medium w-16">{{t $ "ui.status"}}</th>
+        <th class="px-5 py-2.5 font-medium w-14 whitespace-nowrap">{{t $ "ui.method"}}</th>
+        <th class="px-5 py-2.5 font-medium">{{t $ "ui.path"}}</th>
+        <th class="px-5 py-2.5 font-medium text-right">{{t $ "obs.count"}}</th>
       </tr>
     </thead>
     <tbody>

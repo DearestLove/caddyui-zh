@@ -127,19 +127,15 @@ func (s *Server) checkAllProxyHosts() {
 	}
 }
 
-// publicHealthCadenceLabel describes the effective cadence of the Public
-// health checker for the /proxy-hosts/{id}/health page, since it's no longer
-// unconditionally "every 5 min" once Custom mode can set a longer interval.
-func publicHealthCadenceLabel(h models.ProxyHost) string {
-	if !strings.EqualFold(strings.TrimSpace(h.MonitorMode), "custom") || h.MonitorIntervalSec <= 0 {
-		return "every 5 min"
-	}
+// publicHealthCadenceLabel 根据当前页面语言显示代理主机的实际公网检查间隔。
+func publicHealthCadenceLabel(lang string, h models.ProxyHost) string {
+	// 1. 非自定义模式和小于轮询周期的间隔均按默认周期显示。
 	interval := time.Duration(h.MonitorIntervalSec) * time.Second
-	if interval <= publicHealthCheckerInterval {
-		return "every 5 min" // custom value floors to the native tick anyway
+	if !strings.EqualFold(strings.TrimSpace(h.MonitorMode), "custom") || interval <= publicHealthCheckerInterval {
+		return translations().T(lang, "ph.cadence.default")
 	}
-	minutes := int(interval / time.Minute)
-	return fmt.Sprintf("roughly every %d min (custom)", minutes)
+	// 2. 自定义间隔以分钟显示。
+	return translations().T(lang, "ph.cadence.custom", "minutes", int(interval/time.Minute))
 }
 
 // publicHealthDue reports whether hostID's persisted public health check is

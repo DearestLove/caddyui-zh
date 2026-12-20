@@ -34,7 +34,7 @@
           <a href="/forgot-password" class="text-sm text-brand-600 hover:text-brand-700">{{t $ "login.forgot_password"}}</a>
         </div>
       </div>
-      {{template "captchaWidget" (dict "CaptchaEnabled" .CaptchaEnabled "CaptchaProvider" .CaptchaProvider "CaptchaSiteKey" .CaptchaSiteKey "FormID" "login-form")}}
+      {{template "captchaWidget" (dict "Lang" $.Lang "CaptchaEnabled" .CaptchaEnabled "CaptchaProvider" .CaptchaProvider "CaptchaSiteKey" .CaptchaSiteKey "FormID" "login-form")}}
       <button class="w-full inline-flex items-center justify-center bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm py-2.5 rounded-lg shadow-sm transition">{{t $ "login.submit"}}</button>
     </form>
     {{if .OIDCEnabled}}

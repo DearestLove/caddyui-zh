@@ -43,7 +43,7 @@
             {{if .ForwardAuthURL}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.middleware_profiles.forward_auth"}}</span>{{end}}
             {{if .AccessList}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.middleware_profiles.allowlist"}}</span>{{end}}
             {{if .IPBlocklist}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.middleware_profiles.blocklist"}}</span>{{end}}
-            {{if .WAFMode}}<span class="text-[10px] uppercase tracking-wide rounded {{if eq .WAFMode "block"}}bg-red-50 text-red-700{{else}}bg-amber-50 text-amber-800{{end}} px-1.5 py-0.5">WAF {{.WAFMode}}</span>{{end}}
+            {{if .WAFMode}}<span class="text-[10px] uppercase tracking-wide rounded {{if eq .WAFMode "block"}}bg-red-50 text-red-700{{else}}bg-amber-50 text-amber-800{{end}} px-1.5 py-0.5">WAF {{if eq .WAFMode "block"}}{{t $ "manage.profile.waf_block"}}{{else if eq .WAFMode "detect"}}{{t $ "manage.profile.waf_detect"}}{{else}}{{.WAFMode}}{{end}}</span>{{end}}
             {{if or .CustomReqHeaders .CustomRespHeaders}}<span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.middleware_profiles.headers"}}</span>{{end}}
           </div>
         </td>
@@ -51,7 +51,7 @@
         <td class="px-4 py-3">
           <div class="flex justify-end gap-3">
             <a href="/middleware-profiles/{{.ID}}/edit" class="text-brand-600 hover:text-brand-800 font-medium">{{t $ "ui.edit"}}</a>
-            <form method="post" action="/middleware-profiles/{{.ID}}/delete" onsubmit="return confirm('Delete this profile? It can only be deleted when no host uses it.')">
+            <form method="post" action="/middleware-profiles/{{.ID}}/delete" onsubmit="return confirm({{t $ "manage.profile.delete"}})">
               <button type="submit" class="text-red-600 hover:text-red-800 font-medium">{{t $ "ui.delete"}}</button>
             </form>
           </div>

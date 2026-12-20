@@ -70,7 +70,7 @@ func (s *Server) parseRawRouteForm(r *http.Request) (*models.RawRoute, string) {
 	// site address with a custom port, the adapted value below wins.
 	listen := models.NormalizeRawRouteListen(models.ParseRawRouteListenInput(r.FormValue("listen")))
 	if label == "" {
-		return nil, "Label is required"
+		return nil, s.tr(r, "form.error.route.label")
 	}
 	// If the Caddyfile source field is non-empty, it's authoritative — re-adapt
 	// through Caddy and let the resulting JSON replace json_data. This is what
@@ -85,7 +85,7 @@ func (s *Server) parseRawRouteForm(r *http.Request) (*models.RawRoute, string) {
 		}
 		jsonData, adaptedListen, result, err := s.adaptRawRouteCaddyfileResult(s.caddyForRequest(r), cfSrc)
 		if err != nil {
-			return nil, "Caddyfile rejected by Caddy: " + err.Error()
+			return nil, s.tr(r, "form.error.route.caddyfile", "error", err)
 		}
 		// Issue #184 review: a non-admin's text may adapt to routes only.
 		if !isAdminUser(s.currentUser(r)) {
@@ -99,11 +99,11 @@ func (s *Server) parseRawRouteForm(r *http.Request) (*models.RawRoute, string) {
 		}
 	}
 	if body == "" {
-		return nil, "JSON is required"
+		return nil, s.tr(r, "form.error.route.json")
 	}
 	var probe any
 	if err := json.Unmarshal([]byte(body), &probe); err != nil {
-		return nil, "Invalid JSON: " + err.Error()
+		return nil, s.tr(r, "form.error.route.invalid", "error", err)
 	}
 	certID, _ := strconv.ParseInt(r.FormValue("certificate_id"), 10, 64)
 	// v2.5.6: Managed DNS picker — mirrors parseProxyHostForm. Unknown
@@ -1084,8 +1084,8 @@ func (s *Server) postReclassifyRawRoutes(w http.ResponseWriter, r *http.Request)
 	}
 	_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "raw_reclassify", "",
 		fmt.Sprintf("proxies=%d redirects=%d kept=%d", nProxy, nRedir, nKept), true)
-	flash := url.QueryEscape(fmt.Sprintf("Re-classified %d → Proxy Hosts · %d → Redirections · %d kept as Advanced",
-		nProxy, nRedir, nKept))
+	flash := url.QueryEscape(s.tr(r, "feedback.reclassify",
+		"proxy", nProxy, "redirect", nRedir, "kept", nKept))
 	http.Redirect(w, r, "/raw-routes?flash="+flash, http.StatusSeeOther)
 }
 

@@ -69,7 +69,7 @@
         <th class="px-5 py-3 font-medium">{{t $ "page.users.email"}}</th>
         <th class="px-5 py-3 font-medium">{{t $ "ui.name"}}</th>
         <th class="px-5 py-3 font-medium">{{t $ "ui.role"}}</th>
-        <th class="px-5 py-3 font-medium">Sign-in</th>
+        <th class="px-5 py-3 font-medium">{{t $ "admin.sign_in"}}</th>
         <th class="px-5 py-3 font-medium">{{t $ "ui.created"}}</th>
         <th class="px-5 py-3 font-medium text-right sticky right-0 bg-ink-50 shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">{{t $ "ui.actions"}}</th>
       </tr>
@@ -117,7 +117,7 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             {{if .UsesSSO}}
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700"
-                    title="Last signed in via {{.SSOIssuer}} on {{fmtIn .SSOLastLogin.Time "2006-01-02 15:04"}}">
+                    title="{{t $ "page.users.last_sso" "issuer" .SSOIssuer "time" (fmtIn .SSOLastLogin.Time "2006-01-02 15:04")}}">
                 <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>{{ssoLabel .SSOIssuer}}
               </span>
             {{end}}
@@ -130,10 +130,10 @@
                     data-sso-linked title="{{t $ "page.users.sso_linked_title"}}">{{t $ "page.users.sso_linked_badge"}}</span>
             {{end}}
             {{if .CanPasswordLogin}}
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-ink-100 text-ink-600" title="Can sign in with an email and password">{{t $ "js.proxy_host_form.password"}}</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-ink-100 text-ink-600" title="{{t $ "admin.can_sign_in_with_an_email_and"}}">{{t $ "js.proxy_host_form.password"}}</span>
             {{else if .UsesSSO}}
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700"
-                    title="No password is set for this account. It can only sign in through the identity provider — if SSO is turned off or the account is removed there, it loses access until an administrator sets a password.">SSO only</span>
+                    title="{{t $ "admin.no_password_is_set_for_this_account"}}">{{t $ "admin.sso_only"}}</span>
             {{end}}
             {{if and (not .UsesSSO) (not .CanPasswordLogin)}}
               <span class="text-ink-400 text-xs">—</span>
@@ -143,7 +143,7 @@
         <td class="px-5 py-3 font-mono text-xs text-ink-500">{{fmtIn .CreatedAt "2006-01-02"}}</td>
         <td class="px-5 py-3 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)]">
           {{if ne .ID $.User.ID}}
-          <form method="post" action="/users/{{.ID}}/delete" class="inline" onsubmit="return confirm('Delete user {{.Email}}?')">
+          <form method="post" action="/users/{{.ID}}/delete" class="inline" onsubmit="return confirm({{t $ "admin.confirm.delete_user_name" "name" .Email}})">
             <button class="text-red-600 hover:text-red-700 text-sm transition">{{t $ "ui.delete"}}</button>
           </form>
           {{else}}

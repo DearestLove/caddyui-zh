@@ -58,7 +58,7 @@
 {{end}}
 
 {{if .Redirect}}
-<h2 class="text-sm font-semibold uppercase tracking-wider text-ink-500 mb-3">Redirections</h2>
+<h2 class="text-sm font-semibold uppercase tracking-wider text-ink-500 mb-3">{{t $ "nav.redirections"}}</h2>
 <div class="bg-white border border-ink-200 rounded-xl shadow-card overflow-hidden mb-6">
   <table class="w-full text-sm">
     <thead class="bg-ink-50/50 text-left">
@@ -74,9 +74,9 @@
         <td class="px-5 py-3 font-mono text-xs text-ink-800">{{.Domains}}</td>
         <td class="px-5 py-3 font-mono text-xs text-ink-600">{{.ForwardScheme}}://{{.ForwardDomain}}</td>
         <td class="px-5 py-3 text-xs">
-          <span title="{{httpCodeDesc .ForwardHTTPCode}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 cursor-help">
+          <span title="{{httpCodeDesc $ .ForwardHTTPCode}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 cursor-help">
             <span class="font-mono font-semibold">{{.ForwardHTTPCode}}</span>
-            <span class="text-blue-600/80">{{httpCodeName .ForwardHTTPCode}}</span>
+            <span class="text-blue-600/80">{{httpCodeName $ .ForwardHTTPCode}}</span>
           </span>
         </td>
       </tr>
@@ -120,7 +120,7 @@
 <div class="bg-white border border-ink-200 rounded-xl shadow-card p-5 flex items-center justify-between gap-4">
   <div class="text-sm text-ink-600">
     {{t $ "page.import.clicking"}} <strong class="text-ink-900">{{t $ "ui.import"}}</strong> {{t $ "page.import.adds_these_entries_to_caddyui_s_database"}}<br/>
-    {{t $ "page.import.your_live_caddy_config_is"}} <strong class="text-ink-900">{{t $ "page.import.not"}}</strong> {{t $ "page.import.modified_until_you_create_edit_delete_an_entry_a"}}<br/>
+    {{t $ "page.import.your_live_caddy_config_is"}} <strong class="text-ink-900">{{t $ "manage.import.not"}}</strong> {{t $ "page.import.modified_until_you_create_edit_delete_an_entry_a"}}<br/>
     <span class="text-xs text-ink-500">{{t $ "page.import.domains_that_already_exist_in_caddyui_will_be_sk"}}</span>
   </div>
   <form method="post" action="/import">

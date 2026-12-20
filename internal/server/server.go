@@ -365,22 +365,14 @@ func parseTemplates(tplFS fs.FS) (map[string]*template.Template, error) {
 			}
 			return string(out)
 		},
-		// httpCodeName returns the standard reason phrase for common redirect
-		// status codes so templates can surface human-readable descriptions
-		// (e.g. "301 Moved Permanently") on hover/tooltip.
-		"httpCodeName": func(code int) string {
+		// httpCodeName 返回当前界面语言下的重定向状态名称。
+		"httpCodeName": func(ctx any, code int) string {
+			// 1. 已知状态码从语言包中取值。
 			switch code {
-			case 301:
-				return "Moved Permanently"
-			case 302:
-				return "Found (Temporary)"
-			case 303:
-				return "See Other"
-			case 307:
-				return "Temporary Redirect"
-			case 308:
-				return "Permanent Redirect"
+			case 301, 302, 303, 307, 308:
+				return tFunc(ctx, fmt.Sprintf("cr.redirect.name.%d", code))
 			}
+			// 2. 保留其他状态码的默认展示方式。
 			return ""
 		},
 		// Timezone-aware time formatters. Every visible timestamp pulled from
@@ -438,21 +430,14 @@ func parseTemplates(tplFS fs.FS) (map[string]*template.Template, error) {
 			}
 			return s[:n]
 		},
-		// httpCodeDesc returns a plain-English one-liner explaining what a
-		// redirect status code means in practice. Used in tooltips.
-		"httpCodeDesc": func(code int) string {
+		// httpCodeDesc 返回当前界面语言下的重定向状态说明。
+		"httpCodeDesc": func(ctx any, code int) string {
+			// 1. 已知状态码从语言包中取值。
 			switch code {
-			case 301:
-				return "301 Moved Permanently — cached forever by browsers & search engines. Best for SEO when a URL has permanently changed. May convert POST to GET."
-			case 302:
-				return "302 Found (Temporary) — not cached. Use when the redirect is temporary or might change. May convert POST to GET."
-			case 303:
-				return "303 See Other — always converts the request to GET. Used after form submissions (POST → GET)."
-			case 307:
-				return "307 Temporary Redirect — like 302 but preserves the HTTP method (POST stays POST). Safer for APIs."
-			case 308:
-				return "308 Permanent Redirect — like 301 but preserves the HTTP method. Modern replacement for 301."
+			case 301, 302, 303, 307, 308:
+				return tFunc(ctx, fmt.Sprintf("cr.redirect.help.%d", code))
 			}
+			// 2. 保留其他状态码的默认展示方式。
 			return fmt.Sprintf("HTTP %d", code)
 		},
 		// Integer math helpers for SVG bar-chart rendering in the analytics
@@ -499,43 +484,7 @@ func parseTemplates(tplFS fs.FS) (map[string]*template.Template, error) {
 				return fmt.Sprintf("%d B", b)
 			}
 		},
-		// fmtRel renders a time as a short human-readable interval from now
-		// ("3m", "2h", "4d"). Used in analytics tables where an absolute
-		// timestamp would eat column width and the admin only cares how
-		// stale the data is. Zero time → "never" so callers don't need to
-		// bracket every use with {{if ...}}. Future times (clock skew)
-		// render as "in <interval>" so we don't silently swallow bad data.
-		"fmtRel": func(t time.Time) string {
-			if t.IsZero() {
-				return "never"
-			}
-			d := time.Since(t)
-			prefix := ""
-			if d < 0 {
-				prefix = "in "
-				d = -d
-			} else {
-				// Past — add "ago" suffix after formatting.
-			}
-			var body string
-			switch {
-			case d < time.Minute:
-				body = fmt.Sprintf("%ds", int(d.Seconds()))
-			case d < time.Hour:
-				body = fmt.Sprintf("%dm", int(d.Minutes()))
-			case d < 24*time.Hour:
-				body = fmt.Sprintf("%dh", int(d.Hours()))
-			case d < 30*24*time.Hour:
-				body = fmt.Sprintf("%dd", int(d.Hours())/24)
-			default:
-				body = t.In(activeLocation()).Format("2006-01-02")
-				return prefix + body
-			}
-			if prefix != "" {
-				return prefix + body
-			}
-			return body + " ago"
-		},
+		"fmtRel": relativeTime,
 		// colorDotClass returns Tailwind bg-* classes for a host color label.
 		// Returns an empty string when the color is blank so the dot can be
 		// hidden entirely ({{ if .Host.Color }} guard in templates).
@@ -1485,16 +1434,16 @@ func (s *Server) postSetup(w http.ResponseWriter, r *http.Request) {
 	pw := r.FormValue("password")
 	pw2 := r.FormValue("password_confirm")
 	if email == "" || pw == "" {
-		s.render(w, r, "setup.html", map[string]any{"Error": "Email and password required"})
+		s.render(w, r, "setup.html", map[string]any{"Error": s.tr(r, "form.error.setup.required")})
 		return
 	}
 	if pw != pw2 {
-		s.render(w, r, "setup.html", map[string]any{"Error": "Passwords do not match"})
+		s.render(w, r, "setup.html", map[string]any{"Error": s.tr(r, "form.error.password.mismatch")})
 		return
 	}
 	// The 8-character minimum was only an HTML attribute; enforce it here too.
 	if len(pw) < 8 {
-		s.render(w, r, "setup.html", map[string]any{"Error": "Password must be at least 8 characters"})
+		s.render(w, r, "setup.html", map[string]any{"Error": s.tr(r, "profile.msg.password_short")})
 		return
 	}
 	hash, err := auth.HashPassword(pw)
@@ -2580,7 +2529,7 @@ func (s *Server) postTOTPVerify(w http.ResponseWriter, r *http.Request) {
 
 	val, ok := s.pendingTOTP.Load(tok)
 	if !ok {
-		renderTOTPErr("Session expired. Please log in again.")
+		renderTOTPErr(s.tr(r, "form.error.totp.expired"))
 		return
 	}
 
@@ -2589,7 +2538,7 @@ func (s *Server) postTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		// user retry with a fresh challenge. Captcha being wrong is an
 		// "I am a bot probably" signal, not an "I burned my TOTP slot"
 		// one. The 5-min auto-expire still caps abuse.
-		renderTOTPErr("Security check failed. Please try again.")
+		renderTOTPErr(s.tr(r, "login.error.security_check"))
 		return
 	}
 
@@ -2604,7 +2553,7 @@ func (s *Server) postTOTPVerify(w http.ResponseWriter, r *http.Request) {
 	if s.totpLockedOut(u.Email) {
 		s.pendingTOTPAttempts.Delete(tok)
 		s.pendingSSOLink.Delete(tok)
-		renderTOTPErr("Too many failed verification attempts for this account. Please wait 15 minutes and sign in again.")
+		renderTOTPErr(s.tr(r, "form.error.totp.limit"))
 		return
 	}
 
@@ -2629,12 +2578,12 @@ func (s *Server) postTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		if attempts >= maxTOTPAttemptsPerToken {
 			s.pendingTOTPAttempts.Delete(tok) // the token stays deleted
 			s.pendingSSOLink.Delete(tok)
-			renderTOTPErr("Too many incorrect codes. Please sign in again.")
+			renderTOTPErr(s.tr(r, "form.error.totp.retry_login"))
 			return
 		}
 		// Put token back so user can retry.
 		s.pendingTOTP.Store(tok, userID)
-		renderTOTPErr("Invalid code. Try again.")
+		renderTOTPErr(s.tr(r, "form.error.totp.invalid"))
 		return
 	}
 
@@ -2743,7 +2692,7 @@ func (s *Server) getTOTPSetup(w http.ResponseWriter, r *http.Request) {
 
 	pageError := ""
 	if r.URL.Query().Get("error") == "password" {
-		pageError = "Enter your current password to change two-factor settings."
+		pageError = s.tr(r, "form.error.totp.password")
 	}
 	s.render(w, r, "totp_setup.html", map[string]any{
 		"Error":           pageError,
@@ -2804,7 +2753,7 @@ func (s *Server) postTOTPSetup(w http.ResponseWriter, r *http.Request) {
 			"Secret":      secret,
 			"OTPAuth":     otpAuth,
 			"OTPQRCode":   totpQRDataURI(otpAuth),
-			"Error":       "Invalid code — try again.",
+			"Error":       s.tr(r, "form.error.totp.invalid_setup"),
 			"TOTPEnabled": u.TOTPEnabled,
 		})
 		return
@@ -2838,7 +2787,7 @@ func (s *Server) postRegenerateBackupCodes(w http.ResponseWriter, r *http.Reques
 	}
 	codes, err := models.GenerateBackupCodes(10)
 	if err != nil {
-		http.Error(w, "failed to generate codes", http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.backup.codes"), http.StatusInternalServerError)
 		return
 	}
 	if err := models.SaveBackupCodes(s.DB, cu.ID, codes); err != nil {
@@ -2864,6 +2813,7 @@ type dashboardRecommendation struct {
 }
 
 type dashboardRecommendationInput struct {
+	Lang              string
 	IsAdmin           bool
 	ProxyHosts        []models.ProxyHost
 	RedirectionHosts  []models.RedirectionHost
@@ -2892,7 +2842,10 @@ type dashboardRecommendationInput struct {
 	P256CAHosts []string
 }
 
+// buildDashboardRecommendations 按当前界面语言生成仪表盘建议，链接与操作标识保持不变。
 func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardRecommendation {
+	// 1. 使用同一语言包构造建议标题和带参数的说明。
+	tr := func(key string, args ...any) string { return tFunc(in.Lang, "dashboard.recommendation."+key, args...) }
 	now := in.Now
 	if now.IsZero() {
 		now = time.Now()
@@ -2914,13 +2867,14 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 		out[len(out)-1].DismissURL = dismissURL
 	}
 
+	// 2. 汇总维护、连接、DNS 和证书等运行状态。
 	if in.GlobalMaintenance {
-		add("critical", "Global maintenance mode is active", "Every proxy host is serving the maintenance response until this is turned off and Caddy is synced.", "/settings/general", "dashboard.recommendation.action.open_settings")
+		add("critical", tr("global.title"), tr("global.detail"), "/settings/general", "dashboard.recommendation.action.open_settings")
 	} else if in.MaintenanceCount > 0 {
-		add("warning", "Proxy hosts are in maintenance", fmt.Sprintf("%d enabled proxy host(s) are currently serving maintenance responses.", in.MaintenanceCount), "/proxy-hosts?status=maintenance", "dashboard.recommendation.action.review_hosts")
+		add("warning", tr("maintenance.title"), tr("maintenance.detail", "count", in.MaintenanceCount), "/proxy-hosts?status=maintenance", "dashboard.recommendation.action.review_hosts")
 	}
 	if in.DownCount > 0 {
-		add("critical", "Upstreams are down", fmt.Sprintf("%d enabled proxy host(s) have failing health checks.", in.DownCount), "/proxy-hosts", "dashboard.recommendation.action.view_health")
+		add("critical", tr("down.title"), tr("down.detail", "count", in.DownCount), "/proxy-hosts", "dashboard.recommendation.action.view_health")
 	}
 
 	sslOff := 0
@@ -2945,7 +2899,7 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 		}
 		if h.DNSProvider != "" && h.DNSZoneID == "" {
 			incompleteDNS++
-			noteIncompleteDNS("proxy host "+resourceLabel(dns.FirstDomain(h.Domains), h.ID), fmt.Sprintf("/proxy-hosts/%d/edit", h.ID))
+			noteIncompleteDNS(tr("type.proxy")+" "+resourceLabel(dns.FirstDomain(h.Domains), h.ID), fmt.Sprintf("/proxy-hosts/%d/edit", h.ID))
 		}
 		if h.DNSProfileID != "" && !in.DNSProfileIDs[h.DNSProfileID] {
 			missingProfiles++
@@ -2954,7 +2908,7 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 	for _, h := range in.RedirectionHosts {
 		if h.DNSProvider != "" && h.DNSZoneID == "" {
 			incompleteDNS++
-			noteIncompleteDNS("redirection "+resourceLabel(dns.FirstDomain(h.Domains), h.ID), fmt.Sprintf("/redirection-hosts/%d/edit", h.ID))
+			noteIncompleteDNS(tr("type.redirect")+" "+resourceLabel(dns.FirstDomain(h.Domains), h.ID), fmt.Sprintf("/redirection-hosts/%d/edit", h.ID))
 		}
 		if h.DNSProfileID != "" && !in.DNSProfileIDs[h.DNSProfileID] {
 			missingProfiles++
@@ -2963,24 +2917,24 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 	for _, rr := range in.RawRoutes {
 		if rr.DNSProvider != "" && rr.DNSZoneID == "" {
 			incompleteDNS++
-			noteIncompleteDNS("Advanced route "+resourceLabel(rr.Label, rr.ID), fmt.Sprintf("/raw-routes/%d/edit", rr.ID))
+			noteIncompleteDNS(tr("type.raw")+" "+resourceLabel(rr.Label, rr.ID), fmt.Sprintf("/raw-routes/%d/edit", rr.ID))
 		}
 		if rr.DNSProfileID != "" && !in.DNSProfileIDs[rr.DNSProfileID] {
 			missingProfiles++
 		}
 	}
 	if sslOff > 0 {
-		add("warning", "Enabled hosts have SSL off", fmt.Sprintf("%d enabled proxy host(s) are reachable without Caddy-managed TLS.", sslOff), "/proxy-hosts", "dashboard.recommendation.action.review_tls")
+		add("warning", tr("ssl.title"), tr("ssl.detail", "count", sslOff), "/proxy-hosts", "dashboard.recommendation.action.review_tls")
 	}
 	if incompleteDNS > 0 {
 		names := strings.Join(incompleteNames, ", ")
 		if more := incompleteDNS - len(incompleteNames); more > 0 {
-			names += fmt.Sprintf(" and %d more", more)
+			names += tr("more", "count", more)
 		}
-		add("warning", "Managed DNS is incomplete", fmt.Sprintf("%d resource(s) have a DNS provider selected but no zone saved yet: %s. Pick a zone, or set DNS credentials to None.", incompleteDNS, names), incompleteURL, "dashboard.recommendation.action.review_dns")
+		add("warning", tr("dns.title"), tr("dns.detail", "count", incompleteDNS, "names", names), incompleteURL, "dashboard.recommendation.action.review_dns")
 	}
 	if missingProfiles > 0 {
-		add("critical", "DNS profile references are missing", fmt.Sprintf("%d resource(s) reference a deleted or unavailable DNS credential profile.", missingProfiles), "/settings/dns", "dashboard.recommendation.action.fix_profiles")
+		add("critical", tr("profile.title"), tr("profile.detail", "count", missingProfiles), "/settings/dns", "dashboard.recommendation.action.fix_profiles")
 	}
 
 	expiringSoon := 0
@@ -3009,22 +2963,22 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 		}
 	}
 	if expired > 0 {
-		add("critical", "Custom certificates are expired", fmt.Sprintf("%d custom certificate(s) are already expired.", expired), "/certificates", "dashboard.recommendation.action.review_certs")
+		add("critical", tr("expired.title"), tr("expired.detail", "count", expired), "/certificates", "dashboard.recommendation.action.review_certs")
 	} else if expiringSoon > 0 {
-		add("warning", "Custom certificates expire soon", fmt.Sprintf("%d custom certificate(s) expire within 30 days.", expiringSoon), "/certificates", "dashboard.recommendation.action.review_certs")
+		add("warning", tr("expiring.title"), tr("expiring.detail", "count", expiringSoon), "/certificates", "dashboard.recommendation.action.review_certs")
 	}
 	// T-1013: Chrome distrusts P-256 CA chains from 15 March 2027.
 	if len(in.P256CAHosts) > 0 {
-		add("warning", "Certificates with a P-256 CA chain",
-			fmt.Sprintf("%s. Affected: %s.", p256CAWarning, summarizeNames(in.P256CAHosts, 5)),
-			"/certificates", "Review certs")
+		add("warning", tr("p256.title"),
+			tr("p256.detail", "warning", tFunc(in.Lang, "cr.p256_warning"), "hosts", summarizeNames(in.P256CAHosts, 5)),
+			"/certificates", "dashboard.recommendation.action.review_certs")
 	}
 	unusedFingerprint := unusedCertificateFingerprint(in.Certificates, referencedCerts)
 	if in.IsAdmin && len(unusedCustomCerts) > 0 && unusedFingerprint != in.DismissedUnused {
 		add(
 			"info",
-			"Unused custom certificates",
-			fmt.Sprintf("%d certificate(s) are not assigned to any resource: %s.", len(unusedCustomCerts), summarizeCertificateNames(unusedCustomCerts, 3)),
+			tr("unused.title"),
+			tr("unused.detail", "count", len(unusedCustomCerts), "names", summarizeCertificateNames(unusedCustomCerts, 3)),
 			"/certificates?usage=unused",
 			"dashboard.recommendation.action.show_unused",
 		)
@@ -3033,9 +2987,9 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 	resourceCount := len(in.ProxyHosts) + len(in.RedirectionHosts) + len(in.RawRoutes)
 	if resourceCount > 0 {
 		if in.LastSync == nil {
-			add("warning", "No successful sync recorded", "Resources exist, but the activity log has no successful Caddy sync for this server.", "/", "dashboard.recommendation.action.sync_caddy")
+			add("warning", tr("nosync.title"), tr("nosync.detail"), "/", "dashboard.recommendation.action.sync_caddy")
 		} else if now.Sub(*in.LastSync) > 7*24*time.Hour {
-			add("info", "Last sync is over a week old", fmt.Sprintf("Last successful sync was %s ago.", humanDuration(now.Sub(*in.LastSync))), "/", "dashboard.recommendation.action.sync_caddy")
+			add("info", tr("stale.title"), tr("stale.detail", "days", int(now.Sub(*in.LastSync).Hours()/24)), "/", "dashboard.recommendation.action.sync_caddy")
 		}
 	}
 
@@ -3047,52 +3001,28 @@ func buildDashboardRecommendations(in dashboardRecommendationInput) []dashboardR
 		if !in.RequireTOTP && !in.DismissedTOTPPolicy {
 			addDismissible(
 				"warning",
-				"Two-factor authentication is not required",
-				"Requiring TOTP enrolment for everyone reduces account-takeover risk. Dismiss this if you have decided against it.",
+				tr("totp.title"),
+				tr("totp.detail"),
 				"/settings/security",
 				"dashboard.recommendation.action.open_security",
 				"/dashboard/recommendations/two-factor-policy/dismiss",
 			)
 		}
 		if !in.AdminAllowlistSet {
-			add("info", "Admin IP allowlist is empty", "Restricting CaddyUI to trusted IPs or CIDRs can reduce exposure for homelab installs.", "/settings/security", "dashboard.recommendation.action.open_security")
+			add("info", tr("allowlist.title"), tr("allowlist.detail"), "/settings/security", "dashboard.recommendation.action.open_security")
 		}
 		if len(in.Snapshots) == 0 {
-			add("warning", "No config snapshots yet", "Take a manual snapshot so there is a known-good Caddy config to restore.", "/snapshots", "dashboard.recommendation.action.take_snapshot")
+			add("warning", tr("snapshot.title"), tr("snapshot.detail"), "/snapshots", "dashboard.recommendation.action.take_snapshot")
 		} else if !in.AutoSnapshots {
-			add("info", "Auto-snapshots are disabled", "Manual snapshots still work, but pre-sync restore points will not be captured automatically.", "/snapshots", "dashboard.recommendation.action.review_snapshots")
+			add("info", tr("manual.title"), tr("manual.detail"), "/snapshots", "dashboard.recommendation.action.review_snapshots")
 		}
 	}
 
+	// 3. 按原有优先级最多展示六条建议。
 	if len(out) > 6 {
 		return out[:6]
 	}
 	return out
-}
-
-func humanDuration(d time.Duration) string {
-	if d < 0 {
-		d = -d
-	}
-	days := int(d.Hours() / 24)
-	if days >= 1 {
-		if days == 1 {
-			return "1 day"
-		}
-		return fmt.Sprintf("%d days", days)
-	}
-	hours := int(d.Hours())
-	if hours >= 1 {
-		if hours == 1 {
-			return "1 hour"
-		}
-		return fmt.Sprintf("%d hours", hours)
-	}
-	minutes := int(d.Minutes())
-	if minutes <= 1 {
-		return "1 minute"
-	}
-	return fmt.Sprintf("%d minutes", minutes)
 }
 
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -3283,6 +3213,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	adminAllowlistSet := strings.TrimSpace(mustGetSetting(s.DB, settingAdminAllowlist)) != ""
 	dismissedUnused := mustGetSetting(s.DB, unusedCertificateDismissalKey(sid))
 	recommendations := buildDashboardRecommendations(dashboardRecommendationInput{
+		Lang:                s.requestLocale(r, cu),
 		IsAdmin:             isAdmin,
 		ProxyHosts:          hosts,
 		RedirectionHosts:    redirs,
@@ -3509,10 +3440,10 @@ func (s *Server) createRedirectionHost(w http.ResponseWriter, r *http.Request) {
 	// — Caddy keeps one route per hostname, so the older entry stops working
 	// silently. Reject at save time instead.
 	if conflict, err := models.DomainsConflict(s.DB, s.currentServerID(r), rh.DomainList(), 0, 0); err != nil {
-		s.renderRedirectionHostFormError(w, r, rh, "Could not validate domains: "+err.Error())
+		s.renderRedirectionHostFormError(w, r, rh, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	} else if conflict != "" {
-		s.renderRedirectionHostFormError(w, r, rh, fmt.Sprintf("Domain %q is already in use by another proxy or redirect on this server. Each domain can only be claimed once — edit the existing entry or remove it before reusing the name.", conflict))
+		s.renderRedirectionHostFormError(w, r, rh, s.tr(r, "feedback.domain.edit", "domain", strconv.Quote(conflict)))
 		return
 	}
 	if msg := s.tenantDomainClaimProblem(s.currentUser(r), s.currentServerID(r), claimRedirect, 0, rh.DomainList()); msg != "" {
@@ -3669,7 +3600,7 @@ func (s *Server) updateRedirectionHost(w http.ResponseWriter, r *http.Request) {
 	// T-1167: rhServer is also the row's own server for every DNS rule.
 	rhServer, err := s.claimServerID(claimRedirect, rh.ID, s.currentServerID(r))
 	if err != nil {
-		s.renderRedirectionHostFormError(w, r, rh, "Could not validate domains: "+err.Error())
+		s.renderRedirectionHostFormError(w, r, rh, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	}
 	// T-1167 (#179): record type / CNAME target under the proxy-host rules;
@@ -3683,10 +3614,10 @@ func (s *Server) updateRedirectionHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if conflict, err := models.DomainsConflict(s.DB, rhServer, rh.DomainList(), 0, rh.ID); err != nil {
-		s.renderRedirectionHostFormError(w, r, rh, "Could not validate domains: "+err.Error())
+		s.renderRedirectionHostFormError(w, r, rh, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	} else if conflict != "" {
-		s.renderRedirectionHostFormError(w, r, rh, fmt.Sprintf("Domain %q is already in use by another proxy or redirect on this server. Each domain can only be claimed once.", conflict))
+		s.renderRedirectionHostFormError(w, r, rh, s.tr(r, "feedback.domain.used", "domain", strconv.Quote(conflict)))
 		return
 	}
 	if msg := s.tenantDomainClaimProblem(s.currentUser(r), rhServer, claimRedirect, rh.ID, rh.DomainList()); msg != "" {
@@ -3870,7 +3801,7 @@ func (s *Server) cloneRedirectionHost(w http.ResponseWriter, r *http.Request) {
 	}
 	newID, err := models.CreateRedirectionHost(s.DB, s.currentServerID(r), ownerID, &clone)
 	if err != nil {
-		http.Error(w, "clone failed: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.clone", "error", err), http.StatusInternalServerError)
 		return
 	}
 	// Issue #183: see cloneProxyHost.
@@ -4066,7 +3997,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, "caddyfile_import.html", map[string]any{
 			"User":    s.currentUser(r),
 			"Section": "paste",
-			"Error":   "Paste some Caddyfile text first.",
+			"Error":   s.tr(r, "feedback.paste"),
 			"Input":   src,
 		})
 		return
@@ -4102,8 +4033,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 		hint := ""
 		msg := err.Error()
 		if strings.Contains(msg, "File to import not found") {
-			hint = "This paste uses `import <name>` referring to a snippet that isn't included. " +
-				"Paste the snippet definition `(<name>) { ... }` above the site block, or remove the `import` line."
+			hint = s.tr(r, "feedback.snippet")
 		}
 		s.render(w, r, "caddyfile_import.html", map[string]any{
 			"User":    s.currentUser(r),
@@ -4145,7 +4075,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 			s.render(w, r, "caddyfile_import.html", map[string]any{
 				"User":    s.currentUser(r),
 				"Section": "paste",
-				"Error":   "Not allowed for a non-admin account: this Caddyfile " + why + ". Ask an administrator.",
+				"Error":   s.tr(r, "feedback.access", "reason", why),
 				"Input":   src,
 			})
 			return
@@ -4156,7 +4086,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, "caddyfile_import.html", map[string]any{
 			"User":    s.currentUser(r),
 			"Section": "paste",
-			"Error":   "Caddy adapted the text but it produced no HTTP routes. Make sure at least one site block is included.",
+			"Error":   s.tr(r, "feedback.no_routes"),
 			"Input":   src,
 		})
 		return
@@ -4242,7 +4172,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 			results = append(results, caddyfileImportResult{
 				Head: label, Snippet: blockText, RouteIdx: idx,
 				Status:  "skipped",
-				Message: fmt.Sprintf("plain-HTTP copy of route %d: imported as Force SSL off on that host", j),
+				Message: s.tr(r, "feedback.http", "id", j),
 			})
 			continue
 		}
@@ -4260,7 +4190,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 			results = append(results, caddyfileImportResult{
 				Head: label, Snippet: blockText, RouteIdx: idx,
 				Status:  "skipped",
-				Message: fmt.Sprintf("hostname %q already claimed by an existing proxy, redirect, or raw route", conflict),
+				Message: s.tr(r, "feedback.claimed", "host", strconv.Quote(conflict)),
 			})
 			continue
 		}
@@ -4313,7 +4243,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 				if err != nil {
 					results = append(results, caddyfileImportResult{
 						Head: label, Snippet: blockText, RouteIdx: idx,
-						Status: "error", Message: "create proxy host: " + err.Error(),
+						Status: "error", Message: s.tr(r, "feedback.create_proxy", "error", err),
 					})
 					continue
 				}
@@ -4347,7 +4277,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 				if err != nil {
 					results = append(results, caddyfileImportResult{
 						Head: label, Snippet: blockText, RouteIdx: idx,
-						Status: "error", Message: "create redirection: " + err.Error(),
+						Status: "error", Message: s.tr(r, "feedback.create_redirect", "error", err),
 					})
 					continue
 				}
@@ -4369,7 +4299,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			results = append(results, caddyfileImportResult{
 				Head: label, Snippet: blockText, RouteIdx: idx,
-				Status: "error", Message: "serialize route: " + err.Error(),
+				Status: "error", Message: s.tr(r, "feedback.serialize", "error", err),
 			})
 			continue
 		}
@@ -4424,7 +4354,7 @@ func (s *Server) postCaddyfileImport(w http.ResponseWriter, r *http.Request) {
 			s.render(w, r, "caddyfile_import.html", map[string]any{
 				"User":    s.currentUser(r),
 				"Section": "paste",
-				"Error":   "Imported to DB but sync to Caddy failed: " + s.messageFor(r, err.Error()),
+				"Error":   s.tr(r, "feedback.import_sync", "error", s.messageFor(r, err.Error())),
 				"Results": results,
 				"Input":   src,
 			})
@@ -5332,11 +5262,11 @@ func (s *Server) createManualSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	_, raw, err := s.caddyForRequest(r).FetchConfig()
 	if err != nil {
-		http.Error(w, "fetch caddy config: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, s.tr(r, "feedback.fetch", "error", err), http.StatusBadGateway)
 		return
 	}
 	if raw == "" || raw == "null" {
-		http.Error(w, "caddy has no active config to snapshot", http.StatusConflict)
+		http.Error(w, s.tr(r, "feedback.no_config"), http.StatusConflict)
 		return
 	}
 	id, err := models.CreateSnapshot(s.DB, s.currentServerID(r), models.SnapshotSourceManual, note, raw)
@@ -5358,7 +5288,7 @@ func (s *Server) restoreSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	var cfg map[string]any
 	if err := json.Unmarshal([]byte(snap.ConfigJSON), &cfg); err != nil {
-		http.Error(w, "snapshot is corrupted: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.corrupted", "error", err), http.StatusInternalServerError)
 		return
 	}
 	// Caddy's /load validates and applies atomically. Validate is not a dry
@@ -5369,7 +5299,7 @@ func (s *Server) restoreSnapshot(w http.ResponseWriter, r *http.Request) {
 	if s.autoSnapshotsEnabled() {
 		_, cur, err := caddyCl.FetchConfig()
 		if err != nil || cur == "" || cur == "null" {
-			detail := "cannot capture current Caddy config; restore aborted"
+			detail := s.tr(r, "feedback.cancel_restore")
 			if err != nil {
 				detail += ": " + err.Error()
 			} else {
@@ -5377,14 +5307,14 @@ func (s *Server) restoreSnapshot(w http.ResponseWriter, r *http.Request) {
 			}
 			_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "snapshot_restore_failed",
 				fmt.Sprintf("snapshot:%d", id), detail, false)
-			http.Error(w, "cannot capture current Caddy config; restore aborted", http.StatusBadGateway)
+			http.Error(w, s.tr(r, "feedback.cancel_restore"), http.StatusBadGateway)
 			return
 		}
 		if _, err := models.CreateSnapshot(s.DB, s.currentServerID(r), models.SnapshotSourceAuto,
 			fmt.Sprintf("auto: before restoring snapshot #%d", id), cur); err != nil {
 			_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "snapshot_restore_failed",
 				fmt.Sprintf("snapshot:%d", id), "cannot save recovery snapshot; restore aborted: "+err.Error(), false)
-			http.Error(w, "cannot save recovery snapshot; restore aborted", http.StatusInternalServerError)
+			http.Error(w, s.tr(r, "feedback.cancel_backup"), http.StatusInternalServerError)
 			return
 		}
 		_ = models.PruneAutoSnapshots(s.DB, s.currentServerID(r), 20)
@@ -5473,7 +5403,7 @@ func diffLines(a, b string) []DiffLine {
 func (s *Server) getSnapshotDiff(w http.ResponseWriter, r *http.Request) {
 	cu := s.currentUser(r)
 	if cu == nil || cu.Role != models.RoleAdmin {
-		http.Error(w, "admin access required", http.StatusForbidden)
+		http.Error(w, s.tr(r, "feedback.snapshot.permission"), http.StatusForbidden)
 		return
 	}
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
@@ -5486,12 +5416,12 @@ func (s *Server) getSnapshotDiff(w http.ResponseWriter, r *http.Request) {
 	// Pretty-print the snapshot JSON.
 	var snapObj any
 	if err := json.Unmarshal([]byte(snap.ConfigJSON), &snapObj); err != nil {
-		http.Error(w, "snapshot is corrupted: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.corrupted", "error", err), http.StatusInternalServerError)
 		return
 	}
 	snapPretty, err := json.MarshalIndent(snapObj, "", "  ")
 	if err != nil {
-		http.Error(w, "marshal snapshot: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.encode", "error", err), http.StatusInternalServerError)
 		return
 	}
 	snapJSON := string(snapPretty)
@@ -5550,23 +5480,23 @@ func (s *Server) getSnapshotDiff(w http.ResponseWriter, r *http.Request) {
 // Caddy version rejects something.
 func (s *Server) uploadSnapshot(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(8 << 20); err != nil { // 8 MiB
-		http.Error(w, "upload too large or malformed: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.size", "error", err), http.StatusBadRequest)
 		return
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		http.Error(w, "missing 'file' upload", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.missing_file"), http.StatusBadRequest)
 		return
 	}
 	defer file.Close()
 	raw, err := io.ReadAll(io.LimitReader(file, 8<<20))
 	if err != nil {
-		http.Error(w, "read upload: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.read", "error", err), http.StatusBadRequest)
 		return
 	}
 	var anyJSON any
 	if err := json.Unmarshal(raw, &anyJSON); err != nil {
-		http.Error(w, "file is not valid JSON: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.json", "error", err), http.StatusBadRequest)
 		return
 	}
 	note := strings.TrimSpace(r.FormValue("note"))
@@ -7217,19 +7147,19 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, "user_form.html", data)
 	}
 	if ok, err := verifyCaptcha(captchaCfg, r, s.rateLimitClientIP(r)); err != nil || !ok {
-		renderErr("Security check failed. Please try again.")
+		renderErr(s.tr(r, "login.error.security_check"))
 		return
 	}
 	if email == "" || pw == "" {
-		renderErr("Email and password are required")
+		renderErr(s.tr(r, "form.error.user.required"))
 		return
 	}
 	if pw != pw2 {
-		renderErr("Passwords do not match")
+		renderErr(s.tr(r, "form.error.password.mismatch"))
 		return
 	}
 	if len(pw) < 8 {
-		renderErr("Password must be at least 8 characters")
+		renderErr(s.tr(r, "profile.msg.password_short"))
 		return
 	}
 	hash, err := auth.HashPassword(pw)
@@ -7287,7 +7217,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 	if u.Role == models.RoleAdmin && role != models.RoleAdmin {
 		n, _ := models.CountAdmins(s.DB)
 		if n <= 1 {
-			renderErr("Can't demote the last admin — promote another user first")
+			renderErr(s.tr(r, "form.error.user.last_admin"))
 			return
 		}
 	}
@@ -7297,11 +7227,11 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if pw != "" {
 		if pw != pw2 {
-			renderErr("Passwords do not match")
+			renderErr(s.tr(r, "form.error.password.mismatch"))
 			return
 		}
 		if len(pw) < 8 {
-			renderErr("Password must be at least 8 characters")
+			renderErr(s.tr(r, "profile.msg.password_short"))
 			return
 		}
 		hash, err := auth.HashPassword(pw)
@@ -7322,7 +7252,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	me := s.currentUser(r)
 	if me != nil && me.ID == id {
-		http.Error(w, "you can't delete your own account", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.user.self"), http.StatusBadRequest)
 		return
 	}
 	u, err := models.GetUserByID(s.DB, id)
@@ -7333,7 +7263,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 	if u.Role == models.RoleAdmin {
 		n, _ := models.CountAdmins(s.DB)
 		if n <= 1 {
-			http.Error(w, "can't delete the last admin", http.StatusBadRequest)
+			http.Error(w, s.tr(r, "feedback.user.last"), http.StatusBadRequest)
 			return
 		}
 	}
@@ -7413,7 +7343,7 @@ func (s *Server) createGroup(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	if name == "" {
-		renderErr("Name is required")
+		renderErr(s.tr(r, "form.error.name"))
 		return
 	}
 	id, err := models.CreateGroup(s.DB, name, desc)
@@ -7486,7 +7416,7 @@ func (s *Server) updateGroup(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	if name == "" {
-		renderErr("Name is required")
+		renderErr(s.tr(r, "form.error.name"))
 		return
 	}
 	if err := models.UpdateGroup(s.DB, id, name, desc); err != nil {
@@ -7896,7 +7826,7 @@ func cleanBaseURL(raw string) string {
 func (s *Server) postForgotPassword(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(strings.ToLower(r.FormValue("email")))
 	if email == "" {
-		http.Redirect(w, r, "/forgot-password?error=Enter+your+email+address", http.StatusSeeOther)
+		http.Redirect(w, r, "/forgot-password?error="+url.QueryEscape(s.tr(r, "form.error.email")), http.StatusSeeOther)
 		return
 	}
 	// Look up user — don't reveal if email exists.
@@ -8012,7 +7942,7 @@ var sendPasswordResetEmail = sendEmailTo
 func (s *Server) getResetPassword(w http.ResponseWriter, r *http.Request) {
 	token := strings.TrimSpace(r.URL.Query().Get("token"))
 	if token == "" {
-		http.Redirect(w, r, "/forgot-password?error=Invalid+reset+link", http.StatusSeeOther)
+		http.Redirect(w, r, "/forgot-password?error="+url.QueryEscape(s.tr(r, "form.error.reset.invalid")), http.StatusSeeOther)
 		return
 	}
 	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(token)))
@@ -8035,15 +7965,15 @@ func (s *Server) postResetPassword(w http.ResponseWriter, r *http.Request) {
 	confirmPwd := r.FormValue("confirm_password")
 
 	if token == "" {
-		http.Redirect(w, r, "/forgot-password?error=Invalid+token", http.StatusSeeOther)
+		http.Redirect(w, r, "/forgot-password?error="+url.QueryEscape(s.tr(r, "form.error.token.invalid")), http.StatusSeeOther)
 		return
 	}
 	if len(newPwd) < 8 {
-		http.Redirect(w, r, "/reset-password?token="+url.QueryEscape(token)+"&error=Password+must+be+at+least+8+characters", http.StatusSeeOther)
+		http.Redirect(w, r, "/reset-password?token="+url.QueryEscape(token)+"&error="+url.QueryEscape(s.tr(r, "profile.msg.password_short")), http.StatusSeeOther)
 		return
 	}
 	if newPwd != confirmPwd {
-		http.Redirect(w, r, "/reset-password?token="+url.QueryEscape(token)+"&error=Passwords+do+not+match", http.StatusSeeOther)
+		http.Redirect(w, r, "/reset-password?token="+url.QueryEscape(token)+"&error="+url.QueryEscape(s.tr(r, "form.error.password.mismatch")), http.StatusSeeOther)
 		return
 	}
 
@@ -8069,7 +7999,7 @@ func (s *Server) postResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := models.UpdateUserPassword(s.DB, userID, pwHash); err != nil {
-		http.Error(w, "failed to update password", http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.password.update"), http.StatusInternalServerError)
 		return
 	}
 	// Consume the token.
@@ -8088,7 +8018,7 @@ func (s *Server) postInviteUser(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(strings.ToLower(r.FormValue("invite_email")))
 	role := r.FormValue("invite_role")
 	if email == "" {
-		http.Redirect(w, r, "/users?error=Email+required", http.StatusSeeOther)
+		http.Redirect(w, r, "/users?error="+url.QueryEscape(s.tr(r, "form.error.user.email")), http.StatusSeeOther)
 		return
 	}
 	if role != models.RoleAdmin && role != models.RoleUser && role != models.RoleView {
@@ -8096,13 +8026,13 @@ func (s *Server) postInviteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	// Check not already registered.
 	if u, _ := models.GetUserByEmail(s.DB, email); u != nil {
-		http.Redirect(w, r, "/users?error=User+already+exists", http.StatusSeeOther)
+		http.Redirect(w, r, "/users?error="+url.QueryEscape(s.tr(r, "form.error.user.exists")), http.StatusSeeOther)
 		return
 	}
 	// Create disabled stub user with empty password hash.
 	userID, err := models.CreateUser(s.DB, email, "", email, role)
 	if err != nil {
-		http.Error(w, "create user: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.user.new", "error", err), http.StatusInternalServerError)
 		return
 	}
 	// Generate invite token.
@@ -8155,11 +8085,11 @@ func (s *Server) postAcceptInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(newPwd) < 8 {
-		http.Redirect(w, r, "/accept-invite?token="+url.QueryEscape(token)+"&error=Password+must+be+at+least+8+characters", http.StatusSeeOther)
+		http.Redirect(w, r, "/accept-invite?token="+url.QueryEscape(token)+"&error="+url.QueryEscape(s.tr(r, "profile.msg.password_short")), http.StatusSeeOther)
 		return
 	}
 	if newPwd != confirmPwd {
-		http.Redirect(w, r, "/accept-invite?token="+url.QueryEscape(token)+"&error=Passwords+do+not+match", http.StatusSeeOther)
+		http.Redirect(w, r, "/accept-invite?token="+url.QueryEscape(token)+"&error="+url.QueryEscape(s.tr(r, "form.error.password.mismatch")), http.StatusSeeOther)
 		return
 	}
 	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(token)))
@@ -8180,7 +8110,7 @@ func (s *Server) postAcceptInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := models.UpdateUserPassword(s.DB, userID, pwHash); err != nil {
-		http.Error(w, "update password: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.user.password", "error", err), http.StatusInternalServerError)
 		return
 	}
 	_ = models.SetSetting(s.DB, "invite_"+hash, "")
@@ -8307,17 +8237,17 @@ func (s *Server) exportServerCaddyfile(w http.ResponseWriter, r *http.Request) {
 
 	hosts, err := models.ListProxyHosts(s.DB, sid, viewerID, isAdmin, peerIDs)
 	if err != nil {
-		http.Error(w, "list proxy hosts: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.proxy.list", "error", err), http.StatusInternalServerError)
 		return
 	}
 	redirects, err := models.ListRedirectionHosts(s.DB, sid, viewerID, isAdmin, peerIDs)
 	if err != nil {
-		http.Error(w, "list redirections: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.redirect.list", "error", err), http.StatusInternalServerError)
 		return
 	}
 	raws, err := models.ListRawRoutes(s.DB, sid, viewerID, isAdmin, peerIDs)
 	if err != nil {
-		http.Error(w, "list raw routes: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.route.list", "error", err), http.StatusInternalServerError)
 		return
 	}
 
@@ -8369,18 +8299,18 @@ func (s *Server) importProxyHost(w http.ResponseWriter, r *http.Request) {
 	r.ParseMultipartForm(1 << 20) // 1 MiB
 	f, _, err := r.FormFile("config_file")
 	if err != nil {
-		http.Error(w, "no file: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.upload.file", "error", err), http.StatusBadRequest)
 		return
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, 1<<20))
 	if err != nil {
-		http.Error(w, "read: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.upload.read", "error", err), http.StatusBadRequest)
 		return
 	}
 	var ph models.ProxyHost
 	if err := json.Unmarshal(data, &ph); err != nil {
-		http.Error(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.upload.json", "error", err), http.StatusBadRequest)
 		return
 	}
 	foldRetiredStripHeaderKeys(data, &ph)
@@ -8418,10 +8348,10 @@ func (s *Server) importProxyHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if conflict, err := models.DomainsConflict(s.DB, s.currentServerID(r), ph.DomainList(), 0, 0); err != nil {
-		http.Error(w, "could not validate domains: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.upload.domain", "error", err), http.StatusInternalServerError)
 		return
 	} else if conflict != "" {
-		http.Error(w, fmt.Sprintf("domain %q is already in use by another proxy or redirect on this server", conflict), http.StatusConflict)
+		http.Error(w, s.tr(r, "feedback.domain.import", "domain", strconv.Quote(conflict)), http.StatusConflict)
 		return
 	}
 	if msg := s.tenantDomainClaimProblem(cu, s.currentServerID(r), claimProxy, 0, ph.DomainList()); msg != "" {
@@ -8430,7 +8360,7 @@ func (s *Server) importProxyHost(w http.ResponseWriter, r *http.Request) {
 	}
 	newID, err := models.CreateProxyHost(s.DB, s.currentServerID(r), ownerID, &ph)
 	if err != nil {
-		http.Error(w, "create: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.upload.create", "error", err), http.StatusInternalServerError)
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/proxy-hosts/%d/edit", newID), http.StatusSeeOther)
@@ -8483,7 +8413,7 @@ func (s *Server) createAPIToken(w http.ResponseWriter, r *http.Request) {
 	// Generate 32 random bytes → base64url → prefix "cadu_"
 	rawBytes := make([]byte, 32)
 	if _, err := rand.Read(rawBytes); err != nil {
-		http.Error(w, "could not generate token", http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.token"), http.StatusInternalServerError)
 		return
 	}
 	rawToken := "cadu_" + base64.RawURLEncoding.EncodeToString(rawBytes)
@@ -8624,7 +8554,7 @@ func (s *Server) liveTrafficStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		http.Error(w, "SSE not supported", http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.stream"), http.StatusInternalServerError)
 		return
 	}
 
@@ -8807,7 +8737,7 @@ func (s *Server) getCaddyConfig(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, "caddy_config.html", map[string]any{
 			"User":    s.currentUser(r),
 			"Section": "caddy_config",
-			"Error":   "Could not fetch Caddy config: " + err.Error(),
+			"Error":   s.tr(r, "feedback.config", "error", err),
 		})
 		return
 	}

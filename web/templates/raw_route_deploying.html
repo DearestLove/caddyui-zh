@@ -1,10 +1,10 @@
-{{define "title"}}Deploying {{.FirstDomain}} · CaddyUI{{end}}
+{{define "title"}}{{t $ "cr.deploying"}} {{.FirstDomain}} · CaddyUI{{end}}
 {{define "content"}}
 <div class="max-w-2xl mx-auto">
 {{template "deployError" .}}
   <div class="mb-6">
-    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">Deploying <span class="font-mono text-brand-600">{{.FirstDomain}}</span></h1>
-    <p class="text-sm text-ink-500 mt-1.5">DNS usually propagates in 15–60 seconds. HTTPS certificates can take another 30–90 seconds on first request. Feel free to skip ahead at any time.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">{{t $ "cr.deploying"}} <span class="font-mono text-brand-600">{{.FirstDomain}}</span></h1>
+    <p class="text-sm text-ink-500 mt-1.5">{{t $ "cr.deploy.duration"}}</p>
   </div>
 
   <div class="bg-white border border-ink-200 rounded-xl shadow-card p-5">
@@ -12,8 +12,8 @@
       <li id="step-saved" class="flex items-start gap-3" data-state="ready">
         <span class="step-icon flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-green-100 text-green-700">&#10003;</span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">Advanced route saved</div>
-          <div class="text-xs text-ink-500 mt-0.5">Label: <span class="font-mono">{{.Route.Label}}</span></div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "cr.advanced_route_saved"}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "cr.label"}} <span class="font-mono">{{.Route.Label}}</span></div>
         </div>
       </li>
 
@@ -22,11 +22,11 @@
         <span class="step-icon flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-green-100 text-green-700">&#10003;</span>
         <div class="flex-1 min-w-0">
           {{if .Route.DNSSkipRecord}}
-          <div class="text-sm font-medium text-ink-800">DNS-01 enabled with {{.ProviderName}}</div>
-          <div class="text-xs text-ink-500 mt-0.5">Public A-record creation skipped; ACME TXT records use zone <span class="font-mono">{{.Route.DNSZoneName}}</span></div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "cr.dns_01_enabled_with"}} {{.ProviderName}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "cr.deploy.skip_a_record"}} <span class="font-mono">{{.Route.DNSZoneName}}</span></div>
           {{else}}
-          <div class="text-sm font-medium text-ink-800">DNS record created in {{.ProviderName}}</div>
-          <div class="text-xs text-ink-500 mt-0.5">{{if .CNAMETarget}}{{t $ "proxy.deploying.cname_added"}} <span class="font-mono">{{.CNAMETarget}}</span>, zone{{else}}A record added to zone{{end}} <span class="font-mono">{{.Route.DNSZoneName}}</span>{{if .Route.DNSRecordID}} &middot; record ID <span class="font-mono">{{.Route.DNSRecordID}}</span>{{end}}</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "cr.dns_record_created_in"}} {{.ProviderName}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{if .CNAMETarget}}{{t $ "proxy.deploying.cname_added"}} <span class="font-mono">{{.CNAMETarget}}</span>{{t $ "cr.zone"}}{{else}}{{t $ "cr.a_record_added_to_zone"}}{{end}} <span class="font-mono">{{.Route.DNSZoneName}}</span>{{if .Route.DNSRecordID}} {{t $ "cr.record_id"}} <span class="font-mono">{{.Route.DNSRecordID}}</span>{{end}}</div>
           {{end}}
           {{/* T-1167 (#179): what the last DNS write left undone. */}}
           <div id="dns-problem" class="text-xs text-amber-700 mt-1{{if not .DNSProblem}} hidden{{end}}">⚠ <span id="dns-problem-text">{{.DNSProblem}}</span></div>
@@ -42,8 +42,8 @@
           </svg>
         </span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">DNS propagating&hellip;</div>
-          <div id="step-dns-detail" class="text-xs text-ink-500 mt-0.5">Querying public resolver (Cloudflare 1.1.1.1)</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "cr.dns_propagating"}}</div>
+          <div id="step-dns-detail" class="text-xs text-ink-500 mt-0.5">{{t $ "cr.deploy.query_resolver"}}</div>
         </div>
       </li>
 
@@ -54,8 +54,8 @@
           </svg>
         </span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">HTTPS certificate</div>
-          <div id="step-cert-detail" class="text-xs text-ink-500 mt-0.5">Waiting for DNS before testing TLS handshake on port 443</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "cr.https_certificate"}}</div>
+          <div id="step-cert-detail" class="text-xs text-ink-500 mt-0.5">{{t $ "cr.deploy.wait_dns"}}</div>
         </div>
       </li>
     </ol>
@@ -63,16 +63,16 @@
     <div id="deploy-status-banner" class="hidden mt-5 rounded-lg px-3 py-2 text-xs flex items-start gap-2"></div>
 
     <div class="mt-5 pt-4 border-t border-ink-100 flex items-center justify-between gap-3">
-      <div id="deploy-elapsed" class="text-xs text-ink-400">Elapsed: <span id="deploy-elapsed-s">0</span>s</div>
+      <div id="deploy-elapsed" class="text-xs text-ink-400">{{t $ "cr.elapsed"}} <span id="deploy-elapsed-s">0</span>{{t $ "cr.seconds_short"}}</div>
       <a href="/raw-routes" class="inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900 transition">
-        Skip waiting
+        {{t $ "cr.skip_waiting"}}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
     </div>
   </div>
 
   <p class="text-xs text-ink-400 mt-4 text-center">
-    Still deploying after you leave? The route is already saved in Caddy&rsquo;s config — you can safely close this tab.
+    {{t $ "cr.deploy.safe_close"}}
   </p>
 </div>
 
@@ -176,38 +176,38 @@
           setState(dnsStep, 'ready');
           if (dnsDetail) {
             if (data.dns_skipped) {
-              dnsDetail.textContent = 'Public A-record verification skipped — testing Caddy directly with SNI';
+              dnsDetail.textContent = '{{t $ "cr.deploy.dns_skipped"}}';
             } else if (data.proxied) {
-              dnsDetail.textContent = 'Resolved via Cloudflare edge: ' + (ips.join(', ') || '(proxied)');
+              dnsDetail.textContent = '{{t $ "cr.resolved_via_cloudflare_edge"}} ' + (ips.join(', ') || '{{t $ "cr.proxied"}}');
             } else {
-              dnsDetail.textContent = 'Resolved to ' + (ips.join(', ') || expectedIP);
+              dnsDetail.textContent = '{{t $ "cr.resolved_to"}} ' + (ips.join(', ') || expectedIP);
             }
           }
         } else {
           setState(dnsStep, 'loading');
           if (dnsDetail) {
             if (ips.length > 0) {
-              var want = data.proxied ? 'any A record via Cloudflare' : (cnameTarget ? 'the addresses of ' + cnameTarget : expectedIP);
-              dnsDetail.textContent = 'Got ' + ips.join(', ') + ' — waiting for ' + want;
+              var want = data.proxied ? '{{t $ "cr.any_a_record_via_cloudflare"}}' : (cnameTarget ? '{{t $ "cr.the_addresses_of"}} ' + cnameTarget : expectedIP);
+              dnsDetail.textContent = '{{t $ "cr.got"}} ' + ips.join(', ') + ' {{t $ "cr.waiting_for"}} ' + want;
             } else {
-              dnsDetail.textContent = 'No A record yet via 1.1.1.1 — retrying (' + Math.round(elapsed/1000) + 's elapsed)';
+              dnsDetail.textContent = '{{t $ "cr.no_a_record_yet_via_1_1_1_1_retrying"}}' + Math.round(elapsed/1000) + '{{t $ "cr.s_elapsed"}}';
             }
           }
         }
         if (certStep) {
           if (data.cert_ready) {
             setState(certStep, 'ready');
-            if (certDetail) certDetail.textContent = 'TLS handshake verified — the site is live on HTTPS';
+            if (certDetail) certDetail.textContent = '{{t $ "cr.deploy.tls_ready"}}';
           } else if (data.dns_ready) {
             setState(certStep, 'loading');
-            if (certDetail) certDetail.textContent = 'Caddy is obtaining the certificate via ACME — first request triggers issuance';
+            if (certDetail) certDetail.textContent = '{{t $ "cr.deploy.acme_issuance"}}';
           } else {
             setState(certStep, 'pending');
           }
         }
         var allReady = data.dns_ready && data.cert_ready;
         if (allReady) {
-          showBanner('ok', 'Ready — redirecting to advanced routes…');
+          showBanner('ok', '{{t $ "cr.ready_redirecting_to_advanced_routes"}}');
           setTimeout(function() { window.location.href = keepDeployError('/raw-routes'); }, 1500);
           return;
         }
@@ -224,7 +224,7 @@
     // Cert-probe timeouts are often network-layer quirks (CGNAT, IPv6 vs IPv4
     // mismatch, restrictive egress) rather than actual deployment failures —
     // phrase the banner as "try opening it" rather than implying a break.
-    showBanner('warn', 'Still verifying after 2 minutes — the site may already be live. Opening the route list; click the route to test it directly.');
+    showBanner('warn', '{{t $ "cr.deploy.timeout"}}');
     setTimeout(function() { window.location.href = keepDeployError('/raw-routes?deploy_slow=' + encodeURIComponent(firstDomain)); }, 3000);
   }
 

@@ -168,7 +168,7 @@ func (s *Server) apiAIChat(w http.ResponseWriter, r *http.Request) {
 	enabled, _ := models.GetSetting(s.DB, settingAIEnabled)
 	if enabled != "1" {
 		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "AI assist is disabled — turn it on under Settings."})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.disabled")})
 		return
 	}
 
@@ -179,7 +179,7 @@ func (s *Server) apiAIChat(w http.ResponseWriter, r *http.Request) {
 		Messages []map[string]string `json:"messages"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "could not parse JSON body"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.body")})
 		return
 	}
 	turns := body.Messages
@@ -187,7 +187,7 @@ func (s *Server) apiAIChat(w http.ResponseWriter, r *http.Request) {
 		turns = []map[string]string{{"role": "user", "content": body.Message}}
 	}
 	if len(turns) == 0 {
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "send {messages:[{role,content},...]} or {message:'...'}"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.message")})
 		return
 	}
 	// Cap conversation length so a long-running tab doesn't blow past the
@@ -463,14 +463,14 @@ When you call a tool, do not also write a Caddyfile in the same response — the
 	case "anthropic":
 		apiKey, _ := models.GetSetting(s.DB, settingAIAnthropicAPIKey)
 		if strings.TrimSpace(apiKey) == "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Anthropic API key is empty — set one under Settings → AI assistant."})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.key", "provider", "Anthropic")})
 			return
 		}
 		reply, calls, callErr = aiCallAnthropic(ctx, apiKey, model, systemPrompt, turns, tools)
 	case "openai":
 		apiKey, _ := models.GetSetting(s.DB, settingAIOpenAIAPIKey)
 		if strings.TrimSpace(apiKey) == "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "OpenAI API key is empty — set one under Settings → AI assistant."})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.key", "provider", "OpenAI")})
 			return
 		}
 		base, _ := models.GetSetting(s.DB, settingAIOpenAIBaseURL)
@@ -481,7 +481,7 @@ When you call a tool, do not also write a Caddyfile in the same response — the
 	case "ollama_cloud":
 		apiKey, _ := models.GetSetting(s.DB, settingAIOllamaCloudAPIKey)
 		if strings.TrimSpace(apiKey) == "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Ollama Cloud API key is empty — set one under Settings → AI assistant."})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.key", "provider", "Ollama Cloud")})
 			return
 		}
 		reply, calls, callErr = aiCallOllama(ctx, "https://ollama.com", apiKey, model, systemPrompt, turns, tools)
@@ -768,7 +768,7 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	enabled, _ := models.GetSetting(s.DB, settingAIEnabled)
 	if enabled != "1" {
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "AI assist is disabled."})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.disabled_short")})
 		return
 	}
 	cu := s.currentUser(r)
@@ -782,7 +782,7 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 		Args map[string]any `json:"args"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "could not parse JSON body"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.body")})
 		return
 	}
 	sid := s.currentServerID(r)
@@ -803,7 +803,7 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 			Enabled:       true,
 		}
 		if ph.Domains == "" || ph.ForwardHost == "" || ph.ForwardPort == 0 {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "missing required argument (domains, forward_host, forward_port)"})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.proxy_fields")})
 			return
 		}
 		// GHSA-5h8j-xxm3-7ggr: this path skipped the same non-admin upstream
@@ -817,10 +817,10 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 		}
 		// Domain conflict guard — same as the form path.
 		if conflict, err := models.DomainsConflict(s.DB, sid, ph.DomainList(), 0, 0); err != nil {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "validate domains: " + err.Error()})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.validate", "error", err)})
 			return
 		} else if conflict != "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("domain %q is already used by another proxy or redirect on this server", conflict)})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.domain", "domain", strconv.Quote(conflict))})
 			return
 		}
 		if msg := s.tenantDomainClaimProblem(cu, sid, claimProxy, 0, ph.DomainList()); msg != "" {
@@ -829,14 +829,14 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 		}
 		id, err := models.CreateProxyHost(s.DB, sid, ownerID, ph)
 		if err != nil {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "create proxy host: " + err.Error()})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.create_proxy", "error", err)})
 			return
 		}
 		_ = models.LogActivity(s.DB, sid, cu.Email, "ai_tool_call", fmt.Sprintf("proxy:%d", id), "create_proxy_host: "+ph.Domains, true)
 		s.trySyncCaddy(sid, ph.CertificateID != 0)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"success": true,
-			"summary": fmt.Sprintf("✓ Created proxy host #%d — %s → %s:%d", id, ph.Domains, ph.ForwardHost, ph.ForwardPort),
+			"summary": s.tr(r, "feedback.proxy_ok", "id", id, "domains", ph.Domains, "host", ph.ForwardHost, "port", ph.ForwardPort),
 			"url":     fmt.Sprintf("/proxy-hosts/%d/edit", id),
 		})
 
@@ -856,7 +856,7 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 			Enabled:         true,
 		}
 		if rh.Domains == "" || rh.ForwardDomain == "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "missing required argument (domains, forward_domain)"})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.redirect_fields")})
 			return
 		}
 		// As every other redirect path (validateRedirectionForUser).
@@ -869,27 +869,27 @@ func (s *Server) apiAIExecTool(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if conflict, err := models.DomainsConflict(s.DB, sid, rh.DomainList(), 0, 0); err != nil {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "validate domains: " + err.Error()})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.validate", "error", err)})
 			return
 		} else if conflict != "" {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("domain %q is already used by another proxy or redirect on this server", conflict)})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.domain", "domain", strconv.Quote(conflict))})
 			return
 		}
 		id, err := models.CreateRedirectionHost(s.DB, sid, ownerID, rh)
 		if err != nil {
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "create redirection: " + err.Error()})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.create_redirect", "error", err)})
 			return
 		}
 		_ = models.LogActivity(s.DB, sid, cu.Email, "ai_tool_call", fmt.Sprintf("redirect:%d", id), "create_redirection: "+rh.Domains+" → "+rh.ForwardDomain, true)
 		s.trySyncCaddy(sid, false)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"success": true,
-			"summary": fmt.Sprintf("✓ Created redirection #%d — %s → %s (%d)", id, rh.Domains, rh.ForwardDomain, code),
+			"summary": s.tr(r, "feedback.redirect_ok", "id", id, "domains", rh.Domains, "target", rh.ForwardDomain, "code", code),
 			"url":     fmt.Sprintf("/redirection-hosts/%d/edit", id),
 		})
 
 	default:
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "unknown tool: " + body.Name})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": s.tr(r, "feedback.unknown_tool", "name", body.Name)})
 	}
 }
 
@@ -1424,7 +1424,7 @@ func (s *Server) apiTestUpstream(w http.ResponseWriter, r *http.Request) {
 	scheme := strings.TrimSpace(r.FormValue("scheme"))
 	if host == "" || port == "" {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "host and port are required"})
+		json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": s.tr(r, "feedback.host")})
 		return
 	}
 	if scheme != "https" {
@@ -1438,7 +1438,7 @@ func (s *Server) apiTestUpstream(w http.ResponseWriter, r *http.Request) {
 	if !isAdminUser(s.currentUser(r)) {
 		if strings.ContainsAny(host, "/?#@\\ ") || strings.ContainsAny(port, "/?#@\\ ") {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "invalid host or port"})
+			json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": s.tr(r, "feedback.port")})
 			return
 		}
 		if why := s.newSaveGuard(userID(s.currentUser(r))).dialProblem(net.JoinHostPort(host, port), false); why != "" {
@@ -1470,13 +1470,13 @@ func (s *Server) apiTestUpstream(w http.ResponseWriter, r *http.Request) {
 		msg := err.Error()
 		switch {
 		case isDNSError(err):
-			hint = "DNS lookup failed inside the CaddyUI container. The hostname may resolve fine for the actual Caddy server but not from CaddyUI's DNS resolver. Try the upstream's IP address directly, add `--add-host=" + host + ":<ip>` to the CaddyUI container, or point the container at your LAN DNS with `--dns=<router-ip>`."
+			hint = s.tr(r, "feedback.upstream.dns", "host", host)
 		case strings.Contains(msg, "x509") || strings.Contains(msg, "tls:") || strings.Contains(msg, "certificate"):
-			hint = "TLS handshake failed even with cert verification disabled. The upstream may not be listening on " + port + " over TLS, or it speaks plain HTTP. Try scheme=http instead of https."
+			hint = s.tr(r, "feedback.upstream.tls", "port", port)
 		case strings.Contains(msg, "connection refused"):
-			hint = "TCP connection refused — the upstream isn't listening on " + host + ":" + port + ", or a firewall is blocking the CaddyUI container from reaching it."
+			hint = s.tr(r, "feedback.upstream.refused", "host", host, "port", port)
 		case strings.Contains(msg, "i/o timeout") || strings.Contains(msg, "deadline exceeded"):
-			hint = "Request timed out after 5s. Upstream may be unreachable from the CaddyUI container's network, or it's too slow to respond."
+			hint = s.tr(r, "feedback.upstream.timeout")
 		}
 		out := map[string]any{
 			"ok":         false,

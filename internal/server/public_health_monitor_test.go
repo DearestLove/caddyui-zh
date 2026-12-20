@@ -337,7 +337,7 @@ func TestPublicHealthCadenceLabel(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := publicHealthCadenceLabel(c.h); got != c.want {
+			if got := publicHealthCadenceLabel("en", c.h); got != c.want {
 				t.Errorf("publicHealthCadenceLabel(%+v) = %q, want %q", c.h, got, c.want)
 			}
 		})

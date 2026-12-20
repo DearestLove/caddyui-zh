@@ -1,10 +1,10 @@
-{{define "title"}}Deploying {{.FirstDomain}} · CaddyUI{{end}}
+{{define "title"}}{{t $ "ph.deploying"}} {{.FirstDomain}} · CaddyUI{{end}}
 {{define "content"}}
 <div class="max-w-2xl mx-auto">
 {{template "deployError" .}}
   <div class="mb-6">
-    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">Deploying <span class="font-mono text-brand-600">{{.FirstDomain}}</span></h1>
-    <p class="text-sm text-ink-500 mt-1.5">DNS usually propagates in 15–60 seconds. HTTPS certificates can take another 30–90 seconds on first request. Feel free to skip ahead at any time.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">{{t $ "ph.deploying"}} <span class="font-mono text-brand-600">{{.FirstDomain}}</span></h1>
+    <p class="text-sm text-ink-500 mt-1.5">{{t $ "ph.dns_usually_propagates_in_15_60_seconds_https_certifica"}}</p>
   </div>
 
   <div class="bg-white border border-ink-200 rounded-xl shadow-card p-5">
@@ -12,8 +12,8 @@
       <li id="step-saved" class="flex items-start gap-3" data-state="ready">
         <span class="step-icon flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-green-100 text-green-700">✓</span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">Proxy host saved</div>
-          <div class="text-xs text-ink-500 mt-0.5">Forwarding {{.FirstDomain}} → <span class="font-mono">{{.Host.ForwardScheme}}://{{.Host.ForwardHost}}:{{.Host.ForwardPort}}</span></div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "ph.proxy_host_saved"}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "ph.forwarding"}} {{.FirstDomain}} → <span class="font-mono">{{.Host.ForwardScheme}}://{{.Host.ForwardHost}}:{{.Host.ForwardPort}}</span></div>
         </div>
       </li>
 
@@ -22,11 +22,11 @@
         <span class="step-icon flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold bg-green-100 text-green-700">✓</span>
         <div class="flex-1 min-w-0">
           {{if .Host.DNSSkipRecord}}
-          <div class="text-sm font-medium text-ink-800">DNS-01 enabled with {{.ProviderName}}</div>
-          <div class="text-xs text-ink-500 mt-0.5">Public A-record creation skipped; ACME TXT records use zone <span class="font-mono">{{.Host.DNSZoneName}}</span></div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "ph.dns_01_enabled_with"}} {{.ProviderName}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "ph.public_a_record_creation_skipped_acme_txt_records_use_z"}} <span class="font-mono">{{.Host.DNSZoneName}}</span></div>
           {{else}}
-          <div class="text-sm font-medium text-ink-800">DNS record created in {{.ProviderName}}</div>
-          <div class="text-xs text-ink-500 mt-0.5">{{if .CNAMETarget}}{{t $ "proxy.deploying.cname_added"}} <span class="font-mono">{{.CNAMETarget}}</span>, zone{{else}}A record added to zone{{end}} <span class="font-mono">{{.Host.DNSZoneName}}</span>{{if .Host.DNSRecordID}} · record ID <span class="font-mono">{{.Host.DNSRecordID}}</span>{{end}}</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "ph.dns_record_created_in"}} {{.ProviderName}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{if .CNAMETarget}}{{t $ "proxy.deploying.cname_added"}} <span class="font-mono">{{.CNAMETarget}}</span>{{t $ "ph.zone"}}{{else}}{{t $ "ph.a_record_added_to_zone"}}{{end}} <span class="font-mono">{{.Host.DNSZoneName}}</span>{{if .Host.DNSRecordID}} {{t $ "ph.record_id"}} <span class="font-mono">{{.Host.DNSRecordID}}</span>{{end}}</div>
           {{end}}
           {{/* Issue #179 review: what the last DNS write left undone. */}}
           <div id="dns-problem" class="text-xs text-amber-700 mt-1{{if not .DNSProblem}} hidden{{end}}">⚠ <span id="dns-problem-text">{{.DNSProblem}}</span></div>
@@ -42,8 +42,8 @@
           </svg>
         </span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">DNS propagating…</div>
-          <div id="step-dns-detail" class="text-xs text-ink-500 mt-0.5">Querying public resolver (Cloudflare 1.1.1.1)</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "ph.dns_propagating"}}</div>
+          <div id="step-dns-detail" class="text-xs text-ink-500 mt-0.5">{{t $ "ph.querying_public_resolver_cloudflare_1_1_1_1"}}</div>
         </div>
       </li>
 
@@ -55,8 +55,8 @@
           </svg>
         </span>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink-800">HTTPS certificate</div>
-          <div id="step-cert-detail" class="text-xs text-ink-500 mt-0.5">Waiting for DNS before testing TLS handshake on port 443</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "ph.https_certificate"}}</div>
+          <div id="step-cert-detail" class="text-xs text-ink-500 mt-0.5">{{t $ "ph.waiting_for_dns_before_testing_tls_handshake_on_port_44"}}</div>
         </div>
       </li>
       {{end}}
@@ -65,16 +65,16 @@
     <div id="deploy-status-banner" class="hidden mt-5 rounded-lg px-3 py-2 text-xs flex items-start gap-2"></div>
 
     <div class="mt-5 pt-4 border-t border-ink-100 flex items-center justify-between gap-3">
-      <div id="deploy-elapsed" class="text-xs text-ink-400">Elapsed: <span id="deploy-elapsed-s">0</span>s</div>
+      <div id="deploy-elapsed" class="text-xs text-ink-400">{{t $ "ph.elapsed"}} <span id="deploy-elapsed-s">0</span>{{t $ "ph.s"}}</div>
       <a href="/proxy-hosts" class="inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900 transition">
-        Skip waiting
+        {{t $ "ph.skip_waiting"}}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
     </div>
   </div>
 
   <p class="text-xs text-ink-400 mt-4 text-center">
-    Still deploying after you leave? The record is already saved in your DNS provider and Caddy config — you can safely close this tab.
+    {{t $ "ph.still_deploying_after_you_leave_the_record_is_already_s"}}
   </p>
 </div>
 
@@ -184,21 +184,21 @@
           setState(dnsStep, 'ready');
           if (dnsDetail) {
             if (data.dns_skipped) {
-              dnsDetail.textContent = 'Public A-record verification skipped — testing Caddy directly with SNI';
+              dnsDetail.textContent = '{{t $ "ph.public_a_record_verification_skipped_testing_caddy_dire"}}';
             } else if (data.proxied) {
-              dnsDetail.textContent = 'Resolved via Cloudflare edge: ' + (ips.join(', ') || '(proxied)');
+              dnsDetail.textContent = '{{t $ "ph.resolved_via_cloudflare_edge"}} ' + (ips.join(', ') || '{{t $ "ph.proxied"}}');
             } else {
-              dnsDetail.textContent = 'Resolved to ' + (ips.join(', ') || expectedIP);
+              dnsDetail.textContent = '{{t $ "ph.resolved_to"}} ' + (ips.join(', ') || expectedIP);
             }
           }
         } else {
           setState(dnsStep, 'loading');
           if (dnsDetail) {
             if (ips.length > 0) {
-              var want = data.proxied ? 'any A record via Cloudflare' : (cnameTarget ? 'the addresses of ' + cnameTarget : expectedIP);
-              dnsDetail.textContent = 'Got ' + ips.join(', ') + ' — waiting for ' + want;
+              var want = data.proxied ? '{{t $ "ph.any_a_record_via_cloudflare"}}' : (cnameTarget ? '{{t $ "ph.the_addresses_of"}} ' + cnameTarget : expectedIP);
+              dnsDetail.textContent = '{{t $ "ph.got"}} ' + ips.join(', ') + ' {{t $ "ph.waiting_for"}} ' + want;
             } else {
-              dnsDetail.textContent = 'No A record yet via 1.1.1.1 — retrying (' + Math.round(elapsed/1000) + 's elapsed)';
+              dnsDetail.textContent = '{{t $ "ph.no_a_record_yet_via_1_1_1_1_retrying"}}' + Math.round(elapsed/1000) + '{{t $ "ph.s_elapsed"}}';
             }
           }
         }
@@ -207,10 +207,10 @@
         if (sslEnabled && certStep) {
           if (data.cert_ready) {
             setState(certStep, 'ready');
-            if (certDetail) certDetail.textContent = 'TLS handshake verified — the site is live on HTTPS';
+            if (certDetail) certDetail.textContent = '{{t $ "ph.tls_handshake_verified_the_site_is_live_on_https"}}';
           } else if (data.dns_ready) {
             setState(certStep, 'loading');
-            if (certDetail) certDetail.textContent = 'Caddy is obtaining the certificate via ACME — first request triggers issuance';
+            if (certDetail) certDetail.textContent = '{{t $ "ph.caddy_is_obtaining_the_certificate_via_acme_first_reque"}}';
           } else {
             setState(certStep, 'pending');
           }
@@ -219,7 +219,7 @@
         // Done? ------------------------------------------------------
         var allReady = data.dns_ready && (data.cert_ready || !sslEnabled);
         if (allReady) {
-          showBanner('ok', 'Ready — redirecting to proxy hosts…');
+          showBanner('ok', '{{t $ "ph.ready_redirecting_to_proxy_hosts"}}');
           setTimeout(function() { window.location.href = keepDeployError('/proxy-hosts'); }, 1500);
           return;
         }
@@ -243,7 +243,7 @@
     // Note: consumer routers without hairpin NAT can make the cert probe
     // fail from inside the container even after the site is fully live,
     // so we phrase this as "try opening it" rather than "it's not working."
-    showBanner('warn', 'Still verifying after 2 minutes — the site may already be live. Opening the host list; click the domain to test it directly.');
+    showBanner('warn', '{{t $ "ph.still_verifying_after_2_minutes_the_site_may_already_be"}}');
     setTimeout(function() { window.location.href = keepDeployError('/proxy-hosts?deploy_slow=' + encodeURIComponent(firstDomain)); }, 3000);
   }
 

@@ -412,7 +412,7 @@ func (s *Server) serverLogStatus(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) enableServerLogs(w http.ResponseWriter, r *http.Request) {
 	if s.caddyLogHub == nil {
-		writeJSONError(w, http.StatusServiceUnavailable, "Caddy log ingest is unavailable")
+		writeJSONError(w, http.StatusServiceUnavailable, s.tr(r, "logs.error.unavailable"))
 		return
 	}
 	server, ok := s.runtimeLogServerFromRequest(w, r)
@@ -458,16 +458,16 @@ func (s *Server) disableServerLogs(w http.ResponseWriter, r *http.Request) {
 // beside the point for emptying a buffer.
 func (s *Server) clearServerLogs(w http.ResponseWriter, r *http.Request) {
 	if s.caddyLogHub == nil {
-		writeJSONError(w, http.StatusServiceUnavailable, "Caddy log ingest is unavailable")
+		writeJSONError(w, http.StatusServiceUnavailable, s.tr(r, "logs.error.unavailable"))
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "invalid form")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "logs.error.form"))
 		return
 	}
 	id, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("server_id")), 10, 64)
 	if err != nil || id <= 0 {
-		writeJSONError(w, http.StatusBadRequest, "select a Caddy server")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "logs.error.select"))
 		return
 	}
 	cleared := s.caddyLogHub.Clear(id)
@@ -478,21 +478,21 @@ func (s *Server) clearServerLogs(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) runtimeLogServerFromRequest(w http.ResponseWriter, r *http.Request) (*models.CaddyServer, bool) {
 	if err := r.ParseForm(); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "invalid form")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "logs.error.form"))
 		return nil, false
 	}
 	id, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("server_id")), 10, 64)
 	if err != nil || id <= 0 {
-		writeJSONError(w, http.StatusBadRequest, "select a Caddy server")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "logs.error.select"))
 		return nil, false
 	}
 	server, err := models.GetCaddyServer(s.DB, id)
 	if err != nil || server == nil {
-		writeJSONError(w, http.StatusNotFound, "Caddy server not found")
+		writeJSONError(w, http.StatusNotFound, s.tr(r, "logs.error.missing"))
 		return nil, false
 	}
 	if server.Type != models.CaddyServerTypeManaged {
-		writeJSONError(w, http.StatusBadRequest, "external servers cannot be reconfigured")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "logs.error.external"))
 		return nil, false
 	}
 	return server, true

@@ -640,7 +640,7 @@ func (s *Server) getAnalytics(w http.ResponseWriter, r *http.Request) {
 			target := sr.EffectiveIngestTarget(cfg.Target)
 			scopeIngest = map[string]any{
 				"ServerID": sr.ID, "ServerName": sr.Name, "Target": target,
-				"Warning": s.ingestTargetWarning(sr, target),
+				"Warning": s.ingestWarningFor(r, sr, target),
 			}
 			break
 		}
@@ -796,9 +796,26 @@ func (s *Server) getAnalyticsHost(w http.ResponseWriter, r *http.Request) {
 		log.Printf("analytics: LatencySummary(%s): %v", host, errLat)
 	}
 	mixByBucket := s.statusMixByBucket(since, now, bucketSec, []string{host}, serverScopeID, netScope)
-	serverScopeName := "All servers"
+	lang := s.requestLocale(r, u)
+	// 1. 仅翻译统计分类，保留浏览器产品名及原始 User-Agent。
+	for i, bucket := range browsers {
+		switch bucket.Browser {
+		case "Unknown":
+			browsers[i].Browser = tFunc(lang, "status.unknown")
+		case "Other":
+			browsers[i].Browser = tFunc(lang, "obs.other")
+		case "Bot/Crawler":
+			browsers[i].Browser = tFunc(lang, "traffic.browser.crawler")
+		case "CLI tool":
+			browsers[i].Browser = tFunc(lang, "traffic.browser.cli")
+		case "HTTP library":
+			browsers[i].Browser = tFunc(lang, "traffic.browser.library")
+		}
+	}
+	// 2. 已命名的服务器优先显示原名。
+	serverScopeName := tFunc(lang, "traffic.all")
 	if serverScopeID > 0 {
-		serverScopeName = fmt.Sprintf("Server %d", serverScopeID)
+		serverScopeName = tFunc(lang, "traffic.server", "id", serverScopeID)
 		if server, _ := models.GetCaddyServer(s.DB, serverScopeID); server != nil {
 			serverScopeName = server.Name
 		}
@@ -813,7 +830,7 @@ func (s *Server) getAnalyticsHost(w http.ResponseWriter, r *http.Request) {
 		"NetRetentionDays":  netRetentionHintDays(s, serverScopeID, netScope, window),
 		"ServerScopeName":   serverScopeName,
 		"Window":            window,
-		"WindowLabel":       formatWindow(window),
+		"WindowLabel":       formatWindow(lang, window),
 		"WindowQuery":       windowQuery(window),
 		"Totals":            totals,
 		"Paths":             paths,
@@ -836,13 +853,14 @@ func (s *Server) getAnalyticsHost(w http.ResponseWriter, r *http.Request) {
 		"VisitorsChange":    visitorsChange,
 		"VisitorsUp":        visitorsUp,
 		"VisitorsChangeAbs": visitorsChangeAbs,
-		"PrevPeriod":        fmt.Sprintf("prev %s", formatWindow(window)),
+		"PrevPeriod":        tFunc(lang, "traffic.previous", "period", formatWindow(lang, window)),
 	})
 }
 
 // analyticsScope carries the resolved+authorized host, server scope and time
 // window shared by the per-host drill-down endpoints (issue #94).
 type analyticsScope struct {
+	Lang            string
 	Host            string
 	User            *models.User
 	IsAdmin         bool
@@ -898,9 +916,10 @@ func (s *Server) resolveAnalyticsScope(w http.ResponseWriter, r *http.Request) (
 		window = 30 * 24 * time.Hour
 	}
 	now := time.Now()
-	serverScopeName := "All servers"
+	lang := s.requestLocale(r, u)
+	serverScopeName := tFunc(lang, "traffic.all")
 	if serverScopeID > 0 {
-		serverScopeName = fmt.Sprintf("Server %d", serverScopeID)
+		serverScopeName = tFunc(lang, "traffic.server", "id", serverScopeID)
 		if server, _ := models.GetCaddyServer(s.DB, serverScopeID); server != nil {
 			serverScopeName = server.Name
 		}
@@ -910,6 +929,7 @@ func (s *Server) resolveAnalyticsScope(w http.ResponseWriter, r *http.Request) (
 		User:            u,
 		IsAdmin:         isAdmin,
 		ServerScopeID:   serverScopeID,
+		Lang:            lang,
 		ServerScopeName: serverScopeName,
 		Net:             netScope,
 		Scope:           scope,
@@ -985,7 +1005,7 @@ func (s *Server) getAnalyticsVisitor(w http.ResponseWriter, r *http.Request) {
 		"NetFilter":        sc.Net.String(),
 		"ServerScopeName":  sc.ServerScopeName,
 		"Window":           sc.Window,
-		"WindowLabel":      formatWindow(sc.Window),
+		"WindowLabel":      formatWindow(sc.Lang, sc.Window),
 		"WindowQuery":      windowQuery(sc.Window),
 		"Views":            views,
 		"Paths":            paths,
@@ -1023,7 +1043,7 @@ func (s *Server) getAnalyticsPath(w http.ResponseWriter, r *http.Request) {
 		"NetFilter":        sc.Net.String(),
 		"ServerScopeName":  sc.ServerScopeName,
 		"Window":           sc.Window,
-		"WindowLabel":      formatWindow(sc.Window),
+		"WindowLabel":      formatWindow(sc.Lang, sc.Window),
 		"WindowQuery":      windowQuery(sc.Window),
 		"Totals":           totals,
 		"Clients":          clients,
@@ -1042,9 +1062,9 @@ func (s *Server) getAnalyticsStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	class := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("class")))
-	labels := map[string]string{"2xx": "2xx Success", "3xx": "3xx Redirect", "4xx": "4xx Client error", "5xx": "5xx Server error", "other": "Other"}
-	label, valid := labels[class]
-	if !valid {
+	switch class {
+	case "2xx", "3xx", "4xx", "5xx", "other":
+	default:
 		http.Redirect(w, r, "/analytics/"+sc.Host, http.StatusSeeOther)
 		return
 	}
@@ -1058,12 +1078,12 @@ func (s *Server) getAnalyticsStatus(w http.ResponseWriter, r *http.Request) {
 		"IsAdmin":          sc.IsAdmin,
 		"Host":             sc.Host,
 		"Class":            class,
-		"ClassLabel":       label,
+		"ClassLabel":       tFunc(sc.Lang, "traffic.class."+class),
 		"SelectedServerID": sc.ServerScopeID,
 		"NetFilter":        sc.Net.String(),
 		"ServerScopeName":  sc.ServerScopeName,
 		"Window":           sc.Window,
-		"WindowLabel":      formatWindow(sc.Window),
+		"WindowLabel":      formatWindow(sc.Lang, sc.Window),
 		"WindowQuery":      windowQuery(sc.Window),
 		"Totals":           totals,
 		"Codes":            codes,
@@ -1320,9 +1340,6 @@ func fillBandwidthBuckets(raw []models.BandwidthBucket, from, to time.Time, buck
 	return out
 }
 
-// formatWindow turns a duration into a label for the page headline. Used
-// by both the overview page (7d default, no override) and the per-host
-// page (1d / 7d / 30d selectable).
 // windowQuery maps a window duration back to the ?window= value used across the
 // analytics pages, so drill-down links preserve the selected window.
 func windowQuery(d time.Duration) string {
@@ -1336,24 +1353,17 @@ func windowQuery(d time.Duration) string {
 	}
 }
 
-func formatWindow(d time.Duration) string {
-	h := int(d.Hours())
-	switch {
-	case h <= 1:
-		return "last hour"
-	case h <= 24:
-		return "last 24 hours"
-	case h < 24*7:
-		return fmt.Sprintf("last %d days", h/24)
-	case h < 24*14:
-		return "last 7 days"
-	case h < 24*60:
-		return fmt.Sprintf("last %d days", h/24)
-	case h < 24*180:
-		return "last 30 days"
-	default:
-		return fmt.Sprintf("last %d days", h/24)
+// formatWindow 将页面支持的查询范围转成可读时间，筛选和跳转仍使用原始参数。
+func formatWindow(lang string, d time.Duration) string {
+	// 1. 小时范围包含请求查询页特有的 6 小时选项。
+	if d == time.Hour {
+		return tFunc(lang, "traffic.hour")
 	}
+	if d <= 24*time.Hour {
+		return tFunc(lang, "traffic.hours", "count", int(d.Hours()))
+	}
+	// 2. 多日统计按完整天数展示。
+	return tFunc(lang, "traffic.days", "count", int(d.Hours()/24))
 }
 
 // --- Global search ---

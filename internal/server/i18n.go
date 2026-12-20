@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/X4Applegate/caddyui/internal/i18n"
 	"github.com/X4Applegate/caddyui/internal/models"
@@ -87,4 +88,41 @@ func (s *Server) requestLocale(r *http.Request, u *models.User) string {
 // such as the flash and error texts handed to a page through a redirect.
 func (s *Server) tr(r *http.Request, key string, args ...any) string {
 	return translations().T(s.requestLocale(r, s.currentUser(r)), key, args...)
+}
+
+// relativeTime 按页面语言显示相对时间，超过 30 天时使用站点时区的日期。
+func relativeTime(ctx any, at time.Time) string {
+	// 1. 区分无记录、过去和未来的时间。
+	if at.IsZero() {
+		return tFunc(ctx, "relative.never")
+	}
+	elapsed := time.Since(at)
+	future := elapsed < 0
+	if future {
+		elapsed = -elapsed
+	}
+
+	// 2. 沿用列表中的时间精度和日期切换规则。
+	var text string
+	switch {
+	case elapsed < time.Minute:
+		text = tFunc(ctx, "relative.seconds", "count", int(elapsed.Seconds()))
+	case elapsed < time.Hour:
+		text = tFunc(ctx, "relative.minutes", "count", int(elapsed.Minutes()))
+	case elapsed < 24*time.Hour:
+		text = tFunc(ctx, "relative.hours", "count", int(elapsed.Hours()))
+	case elapsed < 30*24*time.Hour:
+		text = tFunc(ctx, "relative.days", "count", int(elapsed.Hours())/24)
+	default:
+		text = at.In(activeLocation()).Format("2006-01-02")
+		if !future {
+			return text
+		}
+	}
+
+	// 3. 由语言包决定时间方向的用词和位置。
+	if future {
+		return tFunc(ctx, "relative.future", "time", text)
+	}
+	return tFunc(ctx, "relative.past", "time", text)
 }

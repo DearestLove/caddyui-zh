@@ -1,10 +1,10 @@
-{{define "title"}}Server Logs · CaddyUI{{end}}
+{{define "title"}}{{t $ "obs.server_logs_caddyui"}}{{end}}
 {{define "content"}}
 <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4 mb-6">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-ink-900">{{t $ "page.observe.caddy_server_logs"}}</h1>
     <p class="text-sm text-ink-500 mt-1 max-w-3xl">
-      Stream structured runtime logs from a managed Caddy node. Full capture is temporary, stays in memory, and stops automatically after {{.CaptureTTLMinutes}} minutes. Caddy's normal container or journal output continues unchanged.
+      {{t $ "obs.capture_intro" "minutes" .CaptureTTLMinutes}}
     </p>
   </div>
   <div class="flex items-center gap-2 flex-wrap">
@@ -72,7 +72,7 @@
         <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="1" class="inline-flex items-center gap-1 hover:text-ink-800">{{t $ "ui.server"}} <span aria-hidden="true">↕</span></button></th>
         <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="2" class="inline-flex items-center gap-1 hover:text-ink-800">{{t $ "ui.level"}} <span aria-hidden="true">↕</span></button></th>
         <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="3" class="inline-flex items-center gap-1 hover:text-ink-800">{{t $ "page.server_logs.logger"}} <span aria-hidden="true">↕</span></button></th>
-        <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="4" class="inline-flex items-center gap-1 hover:text-ink-800">Message <span aria-hidden="true">↕</span></button></th>
+        <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="4" class="inline-flex items-center gap-1 hover:text-ink-800">{{t $ "obs.message"}} <span aria-hidden="true">↕</span></button></th>
         <th class="px-4 py-3 font-medium"><button type="button" data-log-sort="5" class="inline-flex items-center gap-1 hover:text-ink-800">{{t $ "ui.fields"}} <span aria-hidden="true">↕</span></button></th>
       </tr>
     </thead>
@@ -118,15 +118,15 @@
     fetch('/api/server-logs/status', {headers: {'Accept': 'application/json'}})
       .then(function(response) { return response.json().then(function(data) { return {ok: response.ok, data: data}; }); })
       .then(function(result) {
-        if (!result.ok || !result.data.available) throw new Error(result.data.error || 'Log ingest unavailable');
+        if (!result.ok || !result.data.available) throw new Error(result.data.error || {{t $ "obs.log_ingest_unavailable"}});
         captures = result.data.captures || [];
         var active = captures.find(function(item) { return item.server_id === selectedID(); });
         if (active) {
-          setStatus('Full capture active', 'active');
-          detail.textContent = active.level + ' and above · automatically stops ' + new Date(active.expires_at).toLocaleString();
+          setStatus({{t $ "obs.full_capture_active"}}, 'active');
+          detail.textContent = {{t $ "obs.capture_expiry"}}.replace('{level}', active.level).replace('{time}', new Date(active.expires_at).toLocaleString());
         } else {
-          setStatus('Certificate events only', 'neutral');
-          detail.textContent = 'Certificate issuance and renewal events remain monitored even when full capture is off.';
+          setStatus({{t $ "obs.certificate_events_only"}}, 'neutral');
+          detail.textContent = {{t $ "js.server_logs.certificate_issuance_and_renewal_events_remain_m"}};
         }
       })
       .catch(function(error) { setStatus(error.message, 'error'); });
@@ -139,7 +139,7 @@
     enable.disabled = true;
     disable.disabled = true;
     return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'}, body: form.toString()})
-      .then(function(response) { return response.json().then(function(data) { if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); })
+      .then(function(response) { return response.json().then(function(data) { if (!response.ok) throw new Error(data.error || {{t $ "obs.request_failed"}}); return data; }); })
       .then(function(data) { refreshStatus(); return data; })
       .catch(function(error) { setStatus(error.message, 'error'); throw error; })
       .finally(function() { enable.disabled = false; disable.disabled = false; });
@@ -217,7 +217,7 @@
     row.dataset.search = ((entry.logger || '') + ' ' + (entry.message || '') + ' ' + fieldText).toLowerCase();
     row.className = 'hover:bg-ink-50/60 transition';
     addCell(row, formatWhen(entry.ts), 'px-4 py-2.5 align-top whitespace-nowrap text-ink-500', Date.parse(entry.ts));
-    addCell(row, entry.server_name || ('Server ' + entry.server_id), 'px-4 py-2.5 align-top whitespace-nowrap text-ink-700');
+    addCell(row, entry.server_name || ({{t $ "ui.server"}} + ' ' + entry.server_id), 'px-4 py-2.5 align-top whitespace-nowrap text-ink-700');
     var levelCell = addCell(row, '', 'px-4 py-2.5 align-top');
     var levelBadge = document.createElement('span');
     levelBadge.className = 'inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ' + levelClass(entry.level);
@@ -241,16 +241,16 @@
 
   function updateCount() {
     var total = body.children.length;
-    count.textContent = total + (total === 1 ? ' entry' : ' entries');
+    count.textContent = (total === 1 ? {{t $ "obs.entry"}} : {{t $ "obs.entries"}}).replace('{count}', String(total));
     empty.style.display = total ? 'none' : '';
   }
 
   function connect() {
     if (!server || !server.value) return;
     if (source) source.close();
-    setStreamStatus('Stream connecting…', 'neutral');
+    setStreamStatus({{t $ "js.server_logs.stream_connecting"}}, 'neutral');
     source = new EventSource('/api/server-logs/stream?server=' + encodeURIComponent(server.value) + '&since=' + cursor);
-    source.onopen = function() { setStreamStatus('Stream live', 'active'); };
+    source.onopen = function() { setStreamStatus({{t $ "obs.stream_live"}}, 'active'); };
     source.onmessage = function(event) {
       var entries;
       try { entries = JSON.parse(event.data); } catch (_) { return; }
@@ -258,7 +258,7 @@
       entries.forEach(function(entry) { if (entry.id > cursor) cursor = entry.id; addEntry(entry); });
       updateCount();
     };
-    source.onerror = function() { setStreamStatus('Stream reconnecting…', 'error'); };
+    source.onerror = function() { setStreamStatus({{t $ "obs.stream_reconnecting"}}, 'error'); };
   }
 
   if (server) server.addEventListener('change', function() {
@@ -284,10 +284,10 @@
     form.set('server_id', String(selectedID()));
     button.disabled = true;
     fetch('/api/server-logs/clear', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'}, body: form.toString()})
-      .then(function(response) { return response.json().then(function(data) { if (!response.ok) throw new Error(data.error || 'Clear failed'); return data; }); })
+      .then(function(response) { return response.json().then(function(data) { if (!response.ok) throw new Error(data.error || {{t $ "obs.clear_failed"}}); return data; }); })
       .then(function(data) {
         var n = data.cleared || 0;
-        setStreamStatus('Cleared ' + n + (n === 1 ? ' buffered entry' : ' buffered entries'), 'active');
+        setStreamStatus((n === 1 ? {{t $ "obs.cleared_entry"}} : {{t $ "obs.cleared_entries"}}).replace('{count}', String(n)), 'active');
       })
       .catch(function(error) { setStreamStatus(error.message, 'error'); })
       .finally(function() { button.disabled = false; });

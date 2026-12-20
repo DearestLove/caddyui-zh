@@ -75,7 +75,7 @@ func (s *Server) listServersPage(w http.ResponseWriter, r *http.Request) {
 		}
 		target := sr.EffectiveIngestTarget(analyticsCfg.Target)
 		ingestTargets[sr.ID] = target
-		if warn := s.ingestTargetWarning(sr, target); warn != "" {
+		if warn := s.ingestWarningFor(r, sr, target); warn != "" {
 			ingestWarnings[sr.ID] = warn
 		}
 	}
@@ -105,7 +105,7 @@ func (s *Server) listServersPage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) syncServerFromCurrent(w http.ResponseWriter, r *http.Request) {
 	targetServerID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || targetServerID <= 0 {
-		http.Error(w, "invalid target environment", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.server.target"), http.StatusBadRequest)
 		return
 	}
 	sourceServerID := s.currentServerID(r)
@@ -172,15 +172,15 @@ func (s *Server) createServer(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	if c.Name == "" {
-		renderErr("Name is required")
+		renderErr(s.tr(r, "form.error.name"))
 		return
 	}
 	if c.AdminURL == "" {
-		renderErr("Admin URL is required (e.g. http://10.0.0.2:2019 or unix:///run/caddy-admin.sock)")
+		renderErr(s.tr(r, "form.error.fleet.admin_required"))
 		return
 	}
 	if !isValidAdminURL(c.AdminURL) {
-		renderErr("Admin URL must start with http://, https://, or unix:///")
+		renderErr(s.tr(r, "form.error.fleet.admin_scheme"))
 		return
 	}
 	if msg := s.logSourceIDError(r, models.CheckLogSourceID(s.DB, c, 0), c.LogSourceID); msg != "" {
@@ -193,7 +193,7 @@ func (s *Server) createServer(w http.ResponseWriter, r *http.Request) {
 	// sync of this server from now on.
 	if c.Layer4Caddyfile != "" {
 		if _, err := buildLayer4App(caddy.New(c.AdminURL, c.AdminUsername, c.AdminPassword), c.Layer4Caddyfile); err != nil {
-			renderErr("Layer4 Caddyfile rejected by Caddy: " + err.Error())
+			renderErr(s.tr(r, "form.error.fleet.layer4", "error", err))
 			return
 		}
 	}
@@ -277,11 +277,11 @@ func (s *Server) updateServer(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	if existing.Name == "" {
-		renderErr("Name is required")
+		renderErr(s.tr(r, "form.error.name"))
 		return
 	}
 	if existing.AdminURL == "" || !isValidAdminURL(existing.AdminURL) {
-		renderErr("Admin URL must start with http://, https://, or unix:///")
+		renderErr(s.tr(r, "form.error.fleet.admin_scheme"))
 		return
 	}
 	if msg := s.logSourceIDError(r, models.CheckLogSourceID(s.DB, existing, id), existing.LogSourceID); msg != "" {
@@ -291,7 +291,7 @@ func (s *Server) updateServer(w http.ResponseWriter, r *http.Request) {
 	if s.caddyLogHub != nil {
 		if _, active := s.caddyLogHub.Capture(id); active {
 			if err := s.disableRuntimeLogCapture(previous); err != nil {
-				renderErr("Stop full server-log capture before changing this server: " + err.Error())
+				renderErr(s.tr(r, "form.error.fleet.log", "error", err))
 				return
 			}
 		}
@@ -300,7 +300,7 @@ func (s *Server) updateServer(w http.ResponseWriter, r *http.Request) {
 	// just-edited) admin URL/credentials before saving — see createServer.
 	if existing.Layer4Caddyfile != "" {
 		if _, err := buildLayer4App(caddy.New(existing.AdminURL, existing.AdminUsername, existing.AdminPassword), existing.Layer4Caddyfile); err != nil {
-			renderErr("Layer4 Caddyfile rejected by Caddy: " + err.Error())
+			renderErr(s.tr(r, "form.error.fleet.layer4", "error", err))
 			return
 		}
 	}
@@ -469,7 +469,7 @@ func (s *Server) deleteServer(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	n, _ := models.CountCaddyServers(s.DB)
 	if n <= 1 {
-		http.Error(w, "can't delete the last server — add another first", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.server.last"), http.StatusBadRequest)
 		return
 	}
 	c, err := models.GetCaddyServer(s.DB, id)
@@ -480,7 +480,7 @@ func (s *Server) deleteServer(w http.ResponseWriter, r *http.Request) {
 	if s.caddyLogHub != nil {
 		if _, active := s.caddyLogHub.Capture(id); active {
 			if err := s.disableRuntimeLogCapture(*c); err != nil {
-				http.Error(w, "stop full server-log capture before deleting this server: "+err.Error(), http.StatusBadGateway)
+				http.Error(w, s.tr(r, "feedback.server.capture", "error", err), http.StatusBadGateway)
 				return
 			}
 		}
@@ -642,4 +642,14 @@ func (s *Server) ingestTargetWarning(sr models.CaddyServer, target string) strin
 		return ""
 	}
 	return warn
+}
+
+// ingestWarningFor 保留原有日志接收判断，按界面语言提示节点和接收地址。
+func (s *Server) ingestWarningFor(r *http.Request, sr models.CaddyServer, target string) string {
+	// 1. 日志正常时无需展示警告。
+	if s.ingestTargetWarning(sr, target) == "" {
+		return ""
+	}
+	// 2. 保留目标地址原有的引号。
+	return s.tr(r, "traffic.target", "host", sr.AdminHost(), "target", strconv.Quote(target))
 }

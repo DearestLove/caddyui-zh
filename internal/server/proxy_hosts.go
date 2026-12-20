@@ -194,8 +194,9 @@ func (s *Server) listProxyHosts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// getProxyHostHealth renders the per-host health history page (/proxy-hosts/{id}/health).
+// getProxyHostHealth 按用户语言展示代理主机的公网健康检查历史和检查频率。
 func (s *Server) getProxyHostHealth(w http.ResponseWriter, r *http.Request) {
+	// 1. 读取代理主机并核对访问权限。
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
@@ -207,7 +208,8 @@ func (s *Server) getProxyHostHealth(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !s.canManageOwned(s.currentUser(r), host.OwnerID) { // v2.57.1: same scope as the host list
+	user := s.currentUser(r)
+	if !s.canManageOwned(user, host.OwnerID) { // v2.57.1: same scope as the host list
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -216,7 +218,7 @@ func (s *Server) getProxyHostHealth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	// Calculate uptime % for last 24 h: (ok checks / total checks) * 100.
+	// 2. 根据最近 24 小时内的检查结果计算可用率。
 	var total, okCount int
 	cutoff := time.Now().Add(-24 * time.Hour)
 	for _, c := range checks {
@@ -231,12 +233,13 @@ func (s *Server) getProxyHostHealth(w http.ResponseWriter, r *http.Request) {
 	if total > 0 {
 		uptime = float64(okCount) / float64(total) * 100
 	}
+	// 3. 公网检查的最短间隔取决于检查器周期，只有更长的自定义间隔才单独显示。
 	s.render(w, r, "proxy_host_health.html", map[string]any{
-		"User":               s.currentUser(r),
+		"User":               user,
 		"Host":               host,
 		"Checks":             checks,
 		"Uptime":             uptime,
-		"CadenceLabel":       publicHealthCadenceLabel(*host),
+		"CadenceLabel":       publicHealthCadenceLabel(s.requestLocale(r, user), *host),
 		"Expectations":       host.ExpectationList(),      // v2.38.0
 		"ExpectationResults": s.expectationResultsFor(id), // v2.38.0
 		"Total":              total,
@@ -345,12 +348,12 @@ func (s *Server) bulkToggleProxyHosts(w http.ResponseWriter, r *http.Request) {
 	}
 	isAdmin := cu.Role == models.RoleAdmin
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	action := r.FormValue("action") // "enable" or "disable"
 	if action != "enable" && action != "disable" {
-		http.Error(w, "invalid action", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.action"), http.StatusBadRequest)
 		return
 	}
 	enabled := action == "enable"
@@ -401,12 +404,12 @@ func (s *Server) bulkMaintenanceProxyHosts(w http.ResponseWriter, r *http.Reques
 	}
 	isAdmin := cu.Role == models.RoleAdmin
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	action := r.FormValue("action")
 	if action != "enable" && action != "disable" {
-		http.Error(w, "invalid action", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.action"), http.StatusBadRequest)
 		return
 	}
 	maint := action == "enable"
@@ -465,7 +468,7 @@ func (s *Server) syncChangedProxyHosts(actor string, changed []*models.ProxyHost
 // hosts. certificate_id=0 clears custom certs back to Auto/ACME.
 func (s *Server) bulkCertificateProxyHosts(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	cu := s.currentUser(r)
@@ -476,7 +479,7 @@ func (s *Server) bulkCertificateProxyHosts(w http.ResponseWriter, r *http.Reques
 	isAdmin := cu.Role == models.RoleAdmin
 	certID, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("certificate_id")), 10, 64)
 	if err != nil || certID < 0 {
-		http.Error(w, "invalid certificate", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.cert"), http.StatusBadRequest)
 		return
 	}
 	sid := s.currentServerID(r)
@@ -484,7 +487,7 @@ func (s *Server) bulkCertificateProxyHosts(w http.ResponseWriter, r *http.Reques
 		allowed := false
 		certs, err := s.certOptionListForRequest(r)
 		if err != nil {
-			http.Error(w, "load certificates: "+err.Error(), http.StatusInternalServerError)
+			http.Error(w, s.tr(r, "feedback.cert.load", "error", err), http.StatusInternalServerError)
 			return
 		}
 		for _, c := range certs {
@@ -494,7 +497,7 @@ func (s *Server) bulkCertificateProxyHosts(w http.ResponseWriter, r *http.Reques
 			}
 		}
 		if !allowed {
-			http.Error(w, "certificate not found or not allowed", http.StatusForbidden)
+			http.Error(w, s.tr(r, "feedback.invalid.cert_permission"), http.StatusForbidden)
 			return
 		}
 	}
@@ -596,7 +599,7 @@ func (s *Server) bulkDeleteProxyHosts(w http.ResponseWriter, r *http.Request) {
 // reorder rows they own; foreign rows in the list are silently ignored.
 func (s *Server) reorderProxyHosts(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	cu := s.currentUser(r)
@@ -632,7 +635,7 @@ func (s *Server) reorderProxyHosts(w http.ResponseWriter, r *http.Request) {
 // the /redirection-hosts list page.
 func (s *Server) reorderRedirectionHosts(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	cu := s.currentUser(r)
@@ -731,7 +734,7 @@ func (s *Server) importPorkbunCertificatePage(w http.ResponseWriter, r *http.Req
 		s.render(w, r, "certificate_import_porkbun.html", map[string]any{
 			"User":    s.currentUser(r),
 			"Section": "certs",
-			"Error":   "Porkbun API credentials are not configured. Go to Settings → DNS Providers to add them.",
+			"Error":   s.tr(r, "form.error.cert.porkbun"),
 		})
 		return
 	}
@@ -741,7 +744,7 @@ func (s *Server) importPorkbunCertificatePage(w http.ResponseWriter, r *http.Req
 		s.render(w, r, "certificate_import_porkbun.html", map[string]any{
 			"User":    s.currentUser(r),
 			"Section": "certs",
-			"Error":   "Failed to list Porkbun domains: " + err.Error(),
+			"Error":   s.tr(r, "form.error.cert.porkbun_list", "error", err),
 		})
 		return
 	}
@@ -757,13 +760,13 @@ func (s *Server) importPorkbunCertificatePage(w http.ResponseWriter, r *http.Req
 func (s *Server) importPorkbunCertificate(w http.ResponseWriter, r *http.Request) {
 	domain := strings.TrimSpace(r.FormValue("domain"))
 	if domain == "" {
-		http.Error(w, "domain is required", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.domain"), http.StatusBadRequest)
 		return
 	}
 	apiKey, _ := models.GetSetting(s.DB, settingPBAPIKey)
 	secretKey, _ := models.GetSetting(s.DB, settingPBSecretKey)
 	if apiKey == "" || secretKey == "" {
-		http.Error(w, "Porkbun credentials not configured", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.porkbun"), http.StatusBadRequest)
 		return
 	}
 	pb := porkbun.New(apiKey, secretKey)
@@ -772,7 +775,7 @@ func (s *Server) importPorkbunCertificate(w http.ResponseWriter, r *http.Request
 		s.render(w, r, "certificate_import_porkbun.html", map[string]any{
 			"User":     s.currentUser(r),
 			"Section":  "certs",
-			"Error":    "Failed to retrieve certificate from Porkbun: " + err.Error(),
+			"Error":    s.tr(r, "form.error.cert.porkbun_fetch", "error", err),
 			"Selected": domain,
 		})
 		return
@@ -805,12 +808,12 @@ func (s *Server) importPorkbunCertificate(w http.ResponseWriter, r *http.Request
 // Expects form fields: ids[]={id,...} and action=enable|disable.
 func (s *Server) bulkToggleRawRoutes(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	action := r.FormValue("action")
 	if action != "enable" && action != "disable" {
-		http.Error(w, "invalid action", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.action"), http.StatusBadRequest)
 		return
 	}
 	enabled := action == "enable"
@@ -912,12 +915,12 @@ func (s *Server) bulkDeleteRawRoutes(w http.ResponseWriter, r *http.Request) {
 // Expects form fields: ids[]={id,...} and action=enable|disable.
 func (s *Server) bulkToggleRedirectionHosts(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.form"), http.StatusBadRequest)
 		return
 	}
 	action := r.FormValue("action")
 	if action != "enable" && action != "disable" {
-		http.Error(w, "invalid action", http.StatusBadRequest)
+		http.Error(w, s.tr(r, "feedback.invalid.action"), http.StatusBadRequest)
 		return
 	}
 	enabled := action == "enable"
@@ -2188,10 +2191,10 @@ func (s *Server) createProxyHost(w http.ResponseWriter, r *http.Request) {
 	// owners (admin view) because Caddy routes are resolved by hostname, not
 	// by who owns the row in the UI.
 	if conflict, err := models.DomainsConflict(s.DB, s.currentServerID(r), p.DomainList(), 0, 0); err != nil {
-		s.renderProxyHostFormError(w, r, p, "Could not validate domains: "+err.Error())
+		s.renderProxyHostFormError(w, r, p, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	} else if conflict != "" {
-		s.renderProxyHostFormError(w, r, p, fmt.Sprintf("Domain %q is already in use by another proxy or redirect on this server. Each domain can only be claimed once — edit the existing entry or remove it before reusing the name.", conflict))
+		s.renderProxyHostFormError(w, r, p, s.tr(r, "feedback.domain.edit", "domain", strconv.Quote(conflict)))
 		return
 	}
 	if msg := s.tenantDomainClaimProblem(s.currentUser(r), s.currentServerID(r), claimProxy, 0, p.DomainList()); msg != "" {
@@ -2235,7 +2238,7 @@ func (s *Server) createProxyHost(w http.ResponseWriter, r *http.Request) {
 		p.BasicAuthEnabled = true
 		baUsers, err := parseBasicAuthUsers(r)
 		if err != nil {
-			s.renderProxyHostFormError(w, r, p, "Basic auth error: "+err.Error())
+			s.renderProxyHostFormError(w, r, p, s.tr(r, "form.error.proxy.basic", "error", err))
 			return
 		}
 		usersJSON, _ := json.Marshal(baUsers)
@@ -2464,14 +2467,14 @@ func (s *Server) updateProxyHost(w http.ResponseWriter, r *http.Request) {
 	// create path above; same rationale (Caddy resolves routes by hostname).
 	phServer, err := s.claimServerID(claimProxy, p.ID, s.currentServerID(r))
 	if err != nil {
-		s.renderProxyHostFormError(w, r, p, "Could not validate domains: "+err.Error())
+		s.renderProxyHostFormError(w, r, p, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	}
 	if conflict, err := models.DomainsConflict(s.DB, phServer, p.DomainList(), p.ID, 0); err != nil {
-		s.renderProxyHostFormError(w, r, p, "Could not validate domains: "+err.Error())
+		s.renderProxyHostFormError(w, r, p, s.tr(r, "form.error.domain.check", "error", err))
 		return
 	} else if conflict != "" {
-		s.renderProxyHostFormError(w, r, p, fmt.Sprintf("Domain %q is already in use by another proxy or redirect on this server. Each domain can only be claimed once.", conflict))
+		s.renderProxyHostFormError(w, r, p, s.tr(r, "feedback.domain.used", "domain", strconv.Quote(conflict)))
 		return
 	}
 	if msg := s.tenantDomainClaimProblem(s.currentUser(r), phServer, claimProxy, p.ID, p.DomainList()); msg != "" {
@@ -2501,7 +2504,7 @@ func (s *Server) updateProxyHost(w http.ResponseWriter, r *http.Request) {
 		p.BasicAuthEnabled = true
 		baUsers, err := parseBasicAuthUsers(r)
 		if err != nil {
-			s.renderProxyHostFormError(w, r, p, "Basic auth error: "+err.Error())
+			s.renderProxyHostFormError(w, r, p, s.tr(r, "form.error.proxy.basic", "error", err))
 			return
 		}
 		usersJSON, _ := json.Marshal(baUsers)
@@ -2731,7 +2734,7 @@ func (s *Server) cloneProxyHost(w http.ResponseWriter, r *http.Request) {
 	}
 	newID, err := models.CreateProxyHost(s.DB, src.ServerID, ownerID, &clone)
 	if err != nil {
-		http.Error(w, "clone failed: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.clone", "error", err), http.StatusInternalServerError)
 		return
 	}
 	_ = models.UpdateProxyHostDNSProfile(s.DB, newID, clone.DNSProfileID)

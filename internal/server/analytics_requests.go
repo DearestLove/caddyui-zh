@@ -180,7 +180,7 @@ func (s *Server) getAnalyticsRequests(w http.ResponseWriter, r *http.Request) {
 	if f.any() {
 		var err error
 		if rows, err = models.SearchRequests(s.DB, filter, 200); err != nil {
-			errMsg = "Could not read requests: " + err.Error()
+			errMsg = s.tr(r, "traffic.read", "error", err)
 		}
 		total, _ = models.SearchRequestCount(s.DB, filter)
 		facets, _ = models.SearchHostFacets(s.DB, filter, 12)
@@ -205,7 +205,7 @@ func (s *Server) getAnalyticsRequests(w http.ResponseWriter, r *http.Request) {
 		"Facets":           facets,
 		"StatusMix":        mix,
 		"Error":            errMsg,
-		"WindowLabel":      windowLabelFor(f.Window),
+		"WindowLabel":      formatWindow(s.requestLocale(r, u), window),
 		"ExplicitRange":    f.From != "",
 		"RangeFrom":        since,
 		"RangeTo":          until,
@@ -214,22 +214,6 @@ func (s *Server) getAnalyticsRequests(w http.ResponseWriter, r *http.Request) {
 		"NetFilter":        f.Net,
 		"Section":          "analytics",
 	})
-}
-
-// windowLabelFor is the human label for a window token.
-func windowLabelFor(token string) string {
-	switch token {
-	case "1h":
-		return "last hour"
-	case "6h":
-		return "last 6 hours"
-	case "1d", "24h", "day":
-		return "last 24 hours"
-	case "30d":
-		return "last 30 days"
-	default:
-		return "last 7 days"
-	}
 }
 
 // filterRowsToHosts drops rows for hosts the caller may not see, matching

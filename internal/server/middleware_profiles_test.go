@@ -69,7 +69,7 @@ func TestProfileFillsEmptyHostFieldsAndHostWins(t *testing.T) {
 
 func TestValidateMiddlewareProfile(t *testing.T) {
 	ok := func() *models.MiddlewareProfile { return ssoProfile() }
-	if msg := validateMiddlewareProfile(ok()); msg != "" {
+	if msg := validateMiddlewareProfile("en", ok()); msg != "" {
 		t.Fatalf("valid profile refused: %s", msg)
 	}
 	for name, mod := range map[string]func(*models.MiddlewareProfile){
@@ -87,7 +87,7 @@ func TestValidateMiddlewareProfile(t *testing.T) {
 	} {
 		p := ok()
 		mod(p)
-		if msg := validateMiddlewareProfile(p); msg == "" {
+		if msg := validateMiddlewareProfile("en", p); msg == "" {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -102,7 +102,7 @@ func TestValidateMiddlewareProfile(t *testing.T) {
 	} {
 		p := ok()
 		mod(p)
-		if msg := validateMiddlewareProfile(p); msg != "" {
+		if msg := validateMiddlewareProfile("en", p); msg != "" {
 			t.Errorf("%s was refused: %s", name, msg)
 		}
 	}

@@ -84,7 +84,7 @@ func TestValidateLayer4Proxy(t *testing.T) {
 	for name, mod := range cases {
 		p := ok()
 		mod(&p)
-		if msg := validateLayer4Proxy(&p); msg == "" {
+		if msg := validateLayer4Proxy("en", &p); msg == "" {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -98,7 +98,7 @@ func TestValidateLayer4Proxy(t *testing.T) {
 	} {
 		p := ok()
 		mod(&p)
-		if msg := validateLayer4Proxy(&p); msg != "" {
+		if msg := validateLayer4Proxy("en", &p); msg != "" {
 			t.Errorf("%s was refused: %s", name, msg)
 		}
 	}
@@ -263,7 +263,7 @@ func TestLayer4ProxyRejectedByCaddyIsNotSaved(t *testing.T) {
 	f.s.createLayer4Proxy(rec, cookieReq(t, "/layer4-proxies", f.form(nil), f.source))
 	_ = rec // success path covered above; here exercise the validate-failure message directly
 	p := &models.Layer4Proxy{Name: "x", Protocol: "tcp", ListenPort: 7000, UpstreamHost: "10.0.0.1", UpstreamPort: 7000, Enabled: true}
-	if msg := f.s.previewLayer4Validate(f.source, p); msg != "" {
+	if msg := f.s.previewLayer4Validate("en", f.source, p); msg != "" {
 		t.Errorf("a valid proxy was refused by the preview: %s", msg)
 	}
 }

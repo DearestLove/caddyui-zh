@@ -247,7 +247,7 @@ func (s *Server) dismissTOTPPolicyRecommendation(w http.ResponseWriter, r *http.
 		return
 	}
 	if err := models.SetSetting(s.DB, settingTOTPPolicyDismissed, "1"); err != nil {
-		http.Error(w, "save dismissal: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.dismiss", "error", err), http.StatusInternalServerError)
 		return
 	}
 	_ = models.LogActivity(s.DB, s.currentServerID(r), cu.Email, "recommendation_dismiss", "two_factor_policy", "", true)
@@ -258,7 +258,7 @@ func (s *Server) dismissUnusedCertificateRecommendation(w http.ResponseWriter, r
 	sid := s.currentServerID(r)
 	certs, err := models.ListCertificates(s.DB, sid)
 	if err != nil {
-		http.Error(w, "load certificates: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.cert.load", "error", err), http.StatusInternalServerError)
 		return
 	}
 	hosts, _ := models.ListProxyHosts(s.DB, sid, 0, true, nil)
@@ -266,7 +266,7 @@ func (s *Server) dismissUnusedCertificateRecommendation(w http.ResponseWriter, r
 	routes, _ := models.ListRawRoutes(s.DB, sid, 0, true, nil)
 	fingerprint := unusedCertificateFingerprint(certs, referencedCertificateIDs(hosts, redirs, routes))
 	if err := models.SetSetting(s.DB, unusedCertificateDismissalKey(sid), fingerprint); err != nil {
-		http.Error(w, "save dismissal: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, s.tr(r, "feedback.dismiss", "error", err), http.StatusInternalServerError)
 		return
 	}
 	actor := ""
@@ -462,7 +462,7 @@ func (s *Server) probeManagedCertificate(server models.CaddyServer, cert models.
 func (s *Server) getManagedCertificateStatus(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
-		writeJSONError(w, http.StatusBadRequest, "invalid certificate id")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "feedback.cert.invalid_id"))
 		return
 	}
 	visible, err := s.certListForRequest(r)
@@ -478,11 +478,11 @@ func (s *Server) getManagedCertificateStatus(w http.ResponseWriter, r *http.Requ
 		}
 	}
 	if cert == nil {
-		writeJSONError(w, http.StatusNotFound, "certificate not found")
+		writeJSONError(w, http.StatusNotFound, s.tr(r, "feedback.cert.missing"))
 		return
 	}
 	if cert.Source != models.CertSourceManaged {
-		writeJSONError(w, http.StatusBadRequest, "certificate is not managed by ACME")
+		writeJSONError(w, http.StatusBadRequest, s.tr(r, "feedback.cert.acme"))
 		return
 	}
 	servers, err := models.ListCaddyServers(s.DB)
@@ -580,28 +580,28 @@ func (s *Server) parseCertificateForm(r *http.Request) (*models.Certificate, str
 		Source:  source,
 	}
 	if name == "" {
-		return nil, "Name is required"
+		return nil, s.tr(r, "form.error.name")
 	}
 	if domains == "" {
-		return nil, "At least one domain is required (comma-separated)"
+		return nil, s.tr(r, "form.error.cert.domain")
 	}
 	if source == models.CertSourcePEM {
 		c.CertPEM = strings.TrimSpace(r.FormValue("cert_pem"))
 		c.KeyPEM = strings.TrimSpace(r.FormValue("key_pem"))
 		if c.CertPEM == "" || c.KeyPEM == "" {
-			return nil, "Certificate PEM and Private key PEM are required when source is 'pem'"
+			return nil, s.tr(r, "form.error.cert.pem")
 		}
 		if !strings.Contains(c.CertPEM, "BEGIN CERTIFICATE") {
-			return nil, "Certificate PEM doesn't look like a PEM block"
+			return nil, s.tr(r, "form.error.cert.pem_cert")
 		}
 		if !strings.Contains(c.KeyPEM, "PRIVATE KEY") {
-			return nil, "Private key PEM doesn't look like a PEM block"
+			return nil, s.tr(r, "form.error.cert.pem_key")
 		}
 	} else if source == models.CertSourcePath {
 		c.CertPath = strings.TrimSpace(r.FormValue("cert_path"))
 		c.KeyPath = strings.TrimSpace(r.FormValue("key_path"))
 		if c.CertPath == "" || c.KeyPath == "" {
-			return nil, "Certificate path and Key path are required when source is 'path'"
+			return nil, s.tr(r, "form.error.cert.path")
 		}
 	} else {
 		// Security (v2.57.1): export writes the certificate and its private key
@@ -611,19 +611,19 @@ func (s *Server) parseCertificateForm(r *http.Request) (*models.Certificate, str
 		// the requester's own resources, so they are admin-only.
 		if !isAdminUser(s.currentUser(r)) {
 			if strings.TrimSpace(r.FormValue("export_dir")) != "" {
-				return nil, "Exporting a certificate to a directory is admin-only"
+				return nil, s.tr(r, "form.error.cert.export")
 			}
 			if r.FormValue("fleet_distribution_mode") == models.CertFleetDistributionSourcePush {
-				return nil, "Pushing a certificate to other servers is admin-only"
+				return nil, s.tr(r, "form.error.cert.push")
 			}
 		}
 		c.DNSProvider, c.DNSProfileID = s.normalizeDNSFormSelection(
 			r.FormValue("dns_provider"), r.FormValue("dns_profile_id"))
 		if c.DNSProvider == "" {
-			return nil, "Choose DNS credentials for a managed ACME certificate"
+			return nil, s.tr(r, "form.error.cert.acme")
 		}
 		if caddyDNSProviderConfig(c.DNSProvider, s.dnsCredsFor(c.DNSProvider, c.DNSProfileID), "") == nil {
-			return nil, "The selected DNS credential profile is missing required credentials"
+			return nil, s.tr(r, "form.error.cert.dns")
 		}
 		// v2.42.0: export to a directory after every issuance/renewal.
 		exportJSON, err := models.NormalizeCertificateExportJSON(models.CertificateExport{
@@ -636,7 +636,7 @@ func (s *Server) parseCertificateForm(r *http.Request) (*models.Certificate, str
 		}
 		if exportJSON != "" {
 			if _, err := safeAbsolutePath(r.FormValue("export_dir")); err != nil {
-				return nil, "Export directory: " + err.Error()
+				return nil, s.tr(r, "form.error.cert.directory", "error", err)
 			}
 		}
 		c.Export = exportJSON
@@ -896,7 +896,7 @@ func (s *Server) deleteCertificate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !cert.OwnerID.Valid {
-			http.Error(w, "only admins can delete global certificates", http.StatusForbidden)
+			http.Error(w, s.tr(r, "feedback.cert.global"), http.StatusForbidden)
 			return
 		}
 		if !s.canManageOwned(cu, cert.OwnerID) {
@@ -906,7 +906,7 @@ func (s *Server) deleteCertificate(w http.ResponseWriter, r *http.Request) {
 		// Block when a site the caller doesn't own still references this
 		// cert — prevents accidental TLS removal from a co-tenant's host.
 		if foreign, _ := models.CertificateInUseByOthers(s.DB, id, cu.ID); foreign > 0 {
-			http.Error(w, "this certificate is in use by another user's site — ask an admin to delete it", http.StatusForbidden)
+			http.Error(w, s.tr(r, "feedback.cert.used"), http.StatusForbidden)
 			return
 		}
 	}

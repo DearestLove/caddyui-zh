@@ -158,7 +158,7 @@ func TestEmitLayer4PrecedenceConfig(t *testing.T) {
 		},
 	}
 	for i := range proxies {
-		if msg := validateLayer4Proxy(&proxies[i]); msg != "" {
+		if msg := validateLayer4Proxy("en", &proxies[i]); msg != "" {
 			t.Fatalf("proxy %q is not a valid shared proxy: %s", proxies[i].Name, msg)
 		}
 	}

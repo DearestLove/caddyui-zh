@@ -1,9 +1,9 @@
-{{define "title"}}Set up CaddyUI{{end}}
-{{define "description"}}Create the first CaddyUI administrator and begin the guided environment setup.{{end}}
+{{define "title"}}{{t $ "account.set_up_caddyui"}}{{end}}
+{{define "description"}}{{t $ "account.create_the_first_caddyui_administrator_and_begin"}}{{end}}
 {{define "content"}}
 <div class="setup-wizard">
   <aside class="setup-wizard__story">
-    <a href="/setup" class="setup-wizard__brand" aria-label="CaddyUI setup">
+    <a href="/setup" class="setup-wizard__brand" aria-label="{{t $ "account.caddyui_setup"}}">
       <span class="setup-wizard__mark">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 7l8 4 8-4M12 11v10" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
       </span>
@@ -11,29 +11,29 @@
     </a>
 
     <div class="setup-wizard__intro">
-      <span class="setup-wizard__eyebrow">Enterprise setup</span>
-      <h1>Build a reliable Caddy control plane.</h1>
-      <p>Start with administrator identity, then verify Caddy, secure access, configure automation, and publish the first service.</p>
+      <span class="setup-wizard__eyebrow">{{t $ "account.enterprise_setup"}}</span>
+      <h1>{{t $ "account.build_a_reliable_caddy_control_plane"}}</h1>
+      <p>{{t $ "account.start_with_administrator_identity_then_verify_caddy"}}</p>
     </div>
 
-    <ol class="setup-wizard__steps" aria-label="Setup journey">
+    <ol class="setup-wizard__steps" aria-label="{{t $ "account.setup_journey"}}">
       <li class="is-current" aria-current="step">
-        <span>1</span><div><strong>Administrator</strong><small>Create the control-plane owner</small></div>
+        <span>1</span><div><strong>{{t $ "account.administrator"}}</strong><small>{{t $ "account.create_the_control_plane_owner"}}</small></div>
       </li>
       <li>
-        <span>2</span><div><strong>Caddy connection</strong><small>Verify the active environment</small></div>
+        <span>2</span><div><strong>{{t $ "account.caddy_connection"}}</strong><small>{{t $ "account.verify_the_active_environment"}}</small></div>
       </li>
       <li>
-        <span>3</span><div><strong>Security &amp; automation</strong><small>Enable TOTP and optional DNS</small></div>
+        <span>3</span><div><strong>{{t $ "account.security_automation"}}</strong><small>{{t $ "account.enable_totp_and_optional_dns"}}</small></div>
       </li>
       <li>
-        <span>4</span><div><strong>Publish service</strong><small>Validate, review, and deploy</small></div>
+        <span>4</span><div><strong>{{t $ "account.publish_service"}}</strong><small>{{t $ "account.validate_review_and_deploy"}}</small></div>
       </li>
     </ol>
 
     <p class="setup-wizard__assurance">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-      Setup state is derived from your real configuration. You can return to the readiness guide at any time.
+      {{t $ "account.setup_state_is_derived_from_your_real"}}
     </p>
   </aside>
 
@@ -46,9 +46,9 @@
         <span>CaddyUI</span>
       </div>
       <div class="setup-wizard__form-heading">
-        <span>Step 1 of 4</span>
-        <h2>Create the first administrator</h2>
-        <p>This account owns settings, Caddy connections, access policy, and the initial deployment workflow.</p>
+        <span>{{t $ "account.step_1_of_4"}}</span>
+        <h2>{{t $ "account.create_the_first_administrator"}}</h2>
+        <p>{{t $ "account.this_account_owns_settings_caddy_connections_access"}}</p>
       </div>
 
       {{if .Error}}
@@ -57,35 +57,35 @@
 
       <form method="post" action="/setup" class="setup-wizard__form">
         <div class="setup-field">
-          <label for="setup-name">Full name <span>Optional</span></label>
-          <input id="setup-name" name="name" autocomplete="name" placeholder="Richard Applegate" />
-          <small>Shown in account and audit context.</small>
+          <label for="setup-name">{{t $ "account.full_name"}} <span>{{t $ "account.optional"}}</span></label>
+          <input id="setup-name" name="name" autocomplete="name" placeholder="{{t $ "account.richard_applegate"}}" />
+          <small>{{t $ "account.shown_in_account_and_audit_context"}}</small>
         </div>
         <div class="setup-field">
-          <label for="setup-email">Administrator email</label>
+          <label for="setup-email">{{t $ "account.administrator_email"}}</label>
           <input id="setup-email" name="email" type="email" autocomplete="email" required placeholder="admin@example.com" />
         </div>
         <div class="setup-field-grid">
           <div class="setup-field">
-            <label for="setup-password">Password</label>
+            <label for="setup-password">{{t $ "login.password"}}</label>
             <input id="setup-password" name="password" type="password" autocomplete="new-password" required minlength="8" />
           </div>
           <div class="setup-field">
-            <label for="setup-password-confirm">Confirm password</label>
+            <label for="setup-password-confirm">{{t $ "account.confirm_password"}}</label>
             <input id="setup-password-confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="8" />
           </div>
         </div>
         <div class="setup-password-note">
           <span aria-hidden="true">i</span>
-          <p>Use at least 8 characters. The readiness guide will offer TOTP two-factor authentication immediately after account creation.</p>
+          <p>{{t $ "account.use_at_least_8_characters_the_readiness"}}</p>
         </div>
         <button class="setup-wizard__submit">
-          Create administrator and continue
+          {{t $ "account.create_administrator_and_continue"}}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </form>
 
-      <p class="setup-wizard__footer">CaddyUI stores the password as a one-way hash. There is no default administrator credential.</p>
+      <p class="setup-wizard__footer">{{t $ "account.caddyui_stores_the_password_as_a_one"}}</p>
     </div>
   </main>
 </div>

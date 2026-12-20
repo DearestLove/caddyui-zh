@@ -34,7 +34,7 @@ func TestEmitLayer4ConcurrencyConfig(t *testing.T) {
 		// The harness runs its SSH-banner sink on this port.
 		UpstreamHost: "127.0.0.1", UpstreamPort: 22222, Enabled: true,
 	}
-	if msg := validateLayer4Proxy(&sshProxy); msg != "" {
+	if msg := validateLayer4Proxy("en", &sshProxy); msg != "" {
 		t.Fatalf("the harness proxy is not a valid shared proxy: %s", msg)
 	}
 

@@ -24,7 +24,7 @@ func sharedProxy(id int64, wrap, kind, hosts string) models.Layer4Proxy {
 
 func TestValidateLayer4Shared(t *testing.T) {
 	good := sharedProxy(0, "https", "tls_sni", "SSH.Example.com, *.rdp.example.com")
-	if msg := validateLayer4Proxy(&good); msg != "" {
+	if msg := validateLayer4Proxy("en", &good); msg != "" {
 		t.Fatalf("valid shared proxy refused: %s", msg)
 	}
 	if good.MatchHosts != "ssh.example.com, *.rdp.example.com" || good.ListenPort != 443 || good.ListenAddr != "" || good.Protocol != "tcp" {
@@ -44,7 +44,7 @@ func TestValidateLayer4Shared(t *testing.T) {
 	} {
 		p := sharedProxy(0, "https", "tls_sni", "ssh.example.com")
 		mod(&p)
-		if msg := validateLayer4Proxy(&p); msg == "" {
+		if msg := validateLayer4Proxy("en", &p); msg == "" {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -55,7 +55,7 @@ func TestValidateLayer4Shared(t *testing.T) {
 		"http host":   sharedProxy(0, "http", "http_host", "app.example.com"),
 	} {
 		p := p
-		if msg := validateLayer4Proxy(&p); msg != "" {
+		if msg := validateLayer4Proxy("en", &p); msg != "" {
 			t.Errorf("%s refused: %s", name, msg)
 		}
 		if (name == "ssh" || name == "rdp on http" || name == "postgres") && p.MatchHosts != "" {
@@ -65,13 +65,13 @@ func TestValidateLayer4Shared(t *testing.T) {
 	// Terminate TLS only means something for SNI.
 	p := sharedProxy(0, "https", "ssh", "")
 	p.TerminateTLS = true
-	_ = validateLayer4Proxy(&p)
+	_ = validateLayer4Proxy("en", &p)
 	if p.TerminateTLS {
 		t.Error("terminate_tls was kept for a non-SNI matcher")
 	}
 	// A dedicated proxy still cannot take 443, and now says how to share it.
 	ded := models.Layer4Proxy{Name: "x", Protocol: "tcp", ListenPort: 443, UpstreamHost: "10.0.0.1", UpstreamPort: 22}
-	if msg := validateLayer4Proxy(&ded); !strings.Contains(msg, "sharing") {
+	if msg := validateLayer4Proxy("en", &ded); !strings.Contains(msg, "sharing") {
 		t.Errorf("reserved-port message does not point at sharing: %q", msg)
 	}
 }

@@ -60,7 +60,7 @@ func TestProfileWAFOverlayAndValidation(t *testing.T) {
 	ok := func() *models.MiddlewareProfile {
 		return &models.MiddlewareProfile{Name: "p", WAFMode: "block", WAFCRS: true, WAFParanoia: 2}
 	}
-	if msg := validateMiddlewareProfile(ok()); msg != "" {
+	if msg := validateMiddlewareProfile("en", ok()); msg != "" {
 		t.Fatalf("valid WAF profile refused: %s", msg)
 	}
 	for name, mod := range map[string]func(*models.MiddlewareProfile){
@@ -74,12 +74,12 @@ func TestProfileWAFOverlayAndValidation(t *testing.T) {
 	} {
 		p := ok()
 		mod(p)
-		if msg := validateMiddlewareProfile(p); msg == "" {
+		if msg := validateMiddlewareProfile("en", p); msg == "" {
 			t.Errorf("%s was accepted", name)
 		}
 	}
 	// A profile with the WAF off needs no paranoia value.
-	if msg := validateMiddlewareProfile(&models.MiddlewareProfile{Name: "x"}); msg != "" {
+	if msg := validateMiddlewareProfile("en", &models.MiddlewareProfile{Name: "x"}); msg != "" {
 		t.Errorf("a WAF-off profile was refused: %s", msg)
 	}
 }

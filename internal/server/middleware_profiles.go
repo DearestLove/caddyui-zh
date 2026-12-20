@@ -150,66 +150,72 @@ func validCIDRList(raw string) (bad string) {
 
 func hasControlChars(v string) bool { return strings.ContainsAny(v, "\r\n\x00") }
 
-// validateMiddlewareProfile returns a user-facing message, or "" when p is fine.
-func validateMiddlewareProfile(p *models.MiddlewareProfile) string {
+// validateMiddlewareProfile 校验每个独立字段，仅在构造提示时使用本地化名称。
+func validateMiddlewareProfile(lang string, p *models.MiddlewareProfile) string {
+	// 1. 检查名称、请求头和前置认证参数。
 	p.Name = strings.TrimSpace(p.Name)
 	if p.Name == "" || len(p.Name) > 80 {
-		return "Name is required (up to 80 characters)."
+		return tFunc(lang, "validation.middleware.name")
 	}
-	for label, v := range map[string]string{
-		"X-Frame-Options": p.XFrameOptions, "Referrer-Policy": p.ReferrerPolicy,
-		"Permissions-Policy": p.PermissionsPolicy, "Content-Security-Policy": p.CSPHeader,
-		"Forward auth copy headers": p.ForwardAuthCopyHeaders, "Forward auth headers prefix": p.ForwardAuthHeadersPrefix,
-		"Forward auth skip paths": p.ForwardAuthSkipPaths,
+	for _, field := range []struct{ label, value string }{
+		{"X-Frame-Options", p.XFrameOptions}, {"Referrer-Policy", p.ReferrerPolicy},
+		{"Permissions-Policy", p.PermissionsPolicy}, {"Content-Security-Policy", p.CSPHeader},
+		{tFunc(lang, "validation.middleware.copy"), p.ForwardAuthCopyHeaders}, {tFunc(lang, "validation.middleware.prefix"), p.ForwardAuthHeadersPrefix},
+		{tFunc(lang, "validation.middleware.paths"), p.ForwardAuthSkipPaths},
 	} {
-		if hasControlChars(v) {
-			return label + " must be a single line."
+		if hasControlChars(field.value) {
+			return tFunc(lang, "validation.middleware.line", "label", field.label)
 		}
 	}
 	if msg := validateForwardAuthURL(p.ForwardAuthURL); msg != "" {
-		return msg
+		return tFunc(lang, "validation.middleware.url")
 	}
 	switch strings.ToUpper(strings.TrimSpace(p.ForwardAuthMethod)) {
 	case "", "GET", "POST", "HEAD":
 	default:
-		return "Forward auth method must be GET, POST or HEAD."
+		return tFunc(lang, "validation.middleware.auth")
 	}
+	// 2. 校验访问控制、WAF 规则及自定义标头。
 	if bad := validCIDRList(p.AccessList); bad != "" {
-		return fmt.Sprintf("Allowlist entry %q is not an IP address or CIDR range.", bad)
+		return tFunc(lang, "validation.middleware.allow", "item", strconv.Quote(bad))
 	}
 	if bad := validCIDRList(p.IPBlocklist); bad != "" {
-		return fmt.Sprintf("Blocklist entry %q is not an IP address or CIDR range.", bad)
+		return tFunc(lang, "validation.middleware.block", "item", strconv.Quote(bad))
 	}
 	switch p.WAFMode {
 	case models.WAFModeOff, models.WAFModeDetect, models.WAFModeBlock:
 	default:
-		return "WAF mode must be Off, Detection only or Block."
+		return tFunc(lang, "validation.middleware.mode")
 	}
 	if p.WAFMode != models.WAFModeOff {
 		if p.WAFParanoia < 1 || p.WAFParanoia > 4 {
-			return "WAF paranoia level must be between 1 and 4."
+			return tFunc(lang, "validation.middleware.level")
 		}
 	}
 	if len(p.WAFDirectives) > 8192 || strings.ContainsRune(p.WAFDirectives, 0) {
-		return "Custom WAF directives must be plain text up to 8 KB."
+		return tFunc(lang, "validation.middleware.custom")
 	}
 	if len(p.WAFPreDirectives) > 8192 || strings.ContainsRune(p.WAFPreDirectives, 0) {
-		return "WAF directives before the Core Rule Set must be plain text up to 8 KB."
+		return tFunc(lang, "validation.middleware.pre")
 	}
-	for label, raw := range map[string]string{"Request headers": p.CustomReqHeaders, "Response headers": p.CustomRespHeaders} {
+	for _, field := range []struct{ key, raw string }{
+		{"validation.middleware.request", p.CustomReqHeaders},
+		{"validation.middleware.response", p.CustomRespHeaders},
+	} {
+		label, raw := tFunc(lang, field.key), field.raw
 		if strings.TrimSpace(raw) == "" {
 			continue
 		}
 		var m map[string]string
 		if err := json.Unmarshal([]byte(raw), &m); err != nil {
-			return label + ` must be a JSON object of header names to values, e.g. {"X-Env": "prod"}.`
+			return tFunc(lang, "validation.middleware.json", "label", label)
 		}
 		for k, v := range m {
 			if !headerNameRe.MatchString(k) {
-				return fmt.Sprintf("%s: %q is not a valid header name.", label, k)
+				return tFunc(lang, "validation.middleware.key", "label", label, "header", strconv.Quote(k))
 			}
 			if hasControlChars(v) {
-				return fmt.Sprintf("%s: the value of %q must be a single line.", label, k)
+				return tFunc(lang, "validation.middleware.value", "label", label, "header", strconv.Quote(k))
 			}
 		}
 	}
@@ -288,7 +294,7 @@ func (s *Server) editMiddlewareProfile(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createMiddlewareProfile(w http.ResponseWriter, r *http.Request) {
 	p := parseMiddlewareProfileForm(r)
-	if msg := validateMiddlewareProfile(p); msg != "" {
+	if msg := validateMiddlewareProfile(s.requestLocale(r, s.currentUser(r)), p); msg != "" {
 		s.renderMiddlewareProfileForm(w, r, p, msg)
 		return
 	}
@@ -296,7 +302,7 @@ func (s *Server) createMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	} else if taken {
-		s.renderMiddlewareProfileForm(w, r, p, fmt.Sprintf("A profile named %q already exists.", p.Name))
+		s.renderMiddlewareProfileForm(w, r, p, s.tr(r, "validation.middleware.duplicate", "name", strconv.Quote(p.Name)))
 		return
 	}
 	if p.WAFMode != models.WAFModeOff {
@@ -311,7 +317,7 @@ func (s *Server) createMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "profile_create", fmt.Sprintf("profile:%d", id), p.Name, true)
-	http.Redirect(w, r, "/middleware-profiles?flash="+urlQueryEscape("Created profile "+p.Name+"."), http.StatusSeeOther)
+	http.Redirect(w, r, "/middleware-profiles?flash="+urlQueryEscape(s.tr(r, "validation.middleware.created", "name", p.Name)), http.StatusSeeOther)
 }
 
 func (s *Server) updateMiddlewareProfile(w http.ResponseWriter, r *http.Request) {
@@ -321,7 +327,7 @@ func (s *Server) updateMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 	}
 	p := parseMiddlewareProfileForm(r)
 	p.ID = cur.ID
-	if msg := validateMiddlewareProfile(p); msg != "" {
+	if msg := validateMiddlewareProfile(s.requestLocale(r, s.currentUser(r)), p); msg != "" {
 		s.renderMiddlewareProfileForm(w, r, p, msg)
 		return
 	}
@@ -329,7 +335,7 @@ func (s *Server) updateMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	} else if taken {
-		s.renderMiddlewareProfileForm(w, r, p, fmt.Sprintf("Another profile is already named %q.", p.Name))
+		s.renderMiddlewareProfileForm(w, r, p, s.tr(r, "validation.middleware.rename", "name", strconv.Quote(p.Name)))
 		return
 	}
 	if p.WAFMode != models.WAFModeOff {
@@ -345,9 +351,9 @@ func (s *Server) updateMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 	}
 	_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "profile_update", fmt.Sprintf("profile:%d", p.ID), p.Name, true)
 	n := s.resyncProfileServers(p.ID)
-	msg := "Saved profile " + p.Name + "."
+	msg := s.tr(r, "validation.middleware.saved", "name", p.Name)
 	if n > 0 {
-		msg += fmt.Sprintf(" Re-synced %d server(s) that use it.", n)
+		msg += s.tr(r, "validation.middleware.sync", "count", n)
 	}
 	http.Redirect(w, r, "/middleware-profiles?flash="+urlQueryEscape(msg), http.StatusSeeOther)
 }
@@ -359,14 +365,14 @@ func (s *Server) deleteMiddlewareProfile(w http.ResponseWriter, r *http.Request)
 	}
 	if err := models.DeleteMiddlewareProfile(s.DB, p.ID); err != nil {
 		if errors.Is(err, models.ErrProfileInUse) {
-			http.Redirect(w, r, "/middleware-profiles?error="+urlQueryEscape("Profile "+p.Name+" cannot be deleted: "+err.Error()+". Detach it from those hosts first."), http.StatusSeeOther)
+			http.Redirect(w, r, "/middleware-profiles?error="+urlQueryEscape(s.tr(r, "validation.middleware.in_use", "name", p.Name, "error", err)), http.StatusSeeOther)
 			return
 		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	_ = models.LogActivity(s.DB, s.currentServerID(r), s.currentUserEmail(r), "profile_delete", fmt.Sprintf("profile:%d", p.ID), p.Name, true)
-	http.Redirect(w, r, "/middleware-profiles?flash="+urlQueryEscape("Deleted profile "+p.Name+"."), http.StatusSeeOther)
+	http.Redirect(w, r, "/middleware-profiles?flash="+urlQueryEscape(s.tr(r, "validation.middleware.deleted", "name", p.Name)), http.StatusSeeOther)
 }
 
 // resyncProfileServers pushes every server that has a host on the profile, so

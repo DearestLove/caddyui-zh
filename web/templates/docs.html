@@ -13,7 +13,7 @@
     <li><a href="#first-time" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "page.settings.first_time_setup"}}</a></li>
     <li><a href="#proxy-hosts" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "nav.proxy_hosts"}}</a></li>
     <li><a href="#caddyfile-mapping" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "page.docs.caddyfile_form_mapping"}}</a></li>
-    <li><a href="#redirections" class="text-brand-600 hover:text-brand-700 hover:underline">Redirections</a></li>
+    <li><a href="#redirections" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "nav.redirections"}}</a></li>
     <li><a href="#advanced" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "nav.advanced_routes"}}</a></li>
     <li><a href="#certificates" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "nav.certificates"}}</a></li>
     <li><a href="#dns-01" class="text-brand-600 hover:text-brand-700 hover:underline">{{t $ "page.docs.dns01.title"}}</a></li>
@@ -153,7 +153,7 @@
         <tr>
           <th class="px-3 py-2 font-medium">Caddyfile</th>
           <th class="px-3 py-2 font-medium">{{t $ "page.docs.form_field"}}</th>
-          <th class="px-3 py-2 font-medium">Notes</th>
+          <th class="px-3 py-2 font-medium">{{t $ "docs.guide.notes"}}</th>
         </tr>
       </thead>
       <tbody class="font-mono">
@@ -169,7 +169,7 @@
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">encode gzip zstd</td><td class="px-3 py-1.5">{{t $ "page.docs.enable_compression_checkbox"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.in_security_performance_details"}}</td></tr>
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">header X-Frame-Options DENY</td><td class="px-3 py-1.5">{{t $ "page.docs.custom_response_headers"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.or_use_security_headers_bundle_for_a_curated_set"}}</td></tr>
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">@root path /</td><td class="px-3 py-1.5">{{t $ "page.docs.path_redirects_table"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.add_a_row_with_path"}}</td></tr>
-        <tr class="border-t border-ink-200"><td class="px-3 py-1.5">redir @root /webmail 302</td><td class="px-3 py-1.5">{{t $ "page.docs.path_redirects_table"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">Code = 302, Destination = /webmail</td></tr>
+        <tr class="border-t border-ink-200"><td class="px-3 py-1.5">redir @root /webmail 302</td><td class="px-3 py-1.5">{{t $ "page.docs.path_redirects_table"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "docs.guide.path_redirect_example"}}</td></tr>
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">handle /push/* {…}</td><td class="px-3 py-1.5">{{t $ "page.docs.path_based_upstream_overrides"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.add_a_rule_with_that_path_upstream"}}</td></tr>
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">handle_path /push/* {…}</td><td class="px-3 py-1.5">{{t $ "page.docs.same_tick_strip_prefix"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.handle_path_drops_the_matched_prefix_from_the_up"}}</td></tr>
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">:7070 { respond /healthz 200 }</td><td class="px-3 py-1.5">{{t $ "page.docs.advanced_route_listen_on_7070"}}</td><td class="px-3 py-1.5 font-sans text-ink-500">{{t $ "page.docs.gets_its_own_listener_on_that_port_filled_in_aut"}}</td></tr>
@@ -201,7 +201,7 @@
     <p>{{t $ "page.docs.same_thing_in_the_proxy_host_form"}} <em>{{t $ "page.docs.one"}}</em> {{t $ "page.docs.proxy_host_0f086a47"}}</p>
     <ul class="list-disc ml-5 space-y-1">
       <li><strong>{{t $ "ui.domains"}}</strong>: <code class="px-1 bg-ink-100 rounded font-mono text-xs">cloud.example.com</code></li>
-      <li><strong>{{t $ "page.docs.forward_host_port"}}</strong>: <code class="px-1 bg-ink-100 rounded font-mono text-xs">nextcloud</code> / <code class="px-1 bg-ink-100 rounded font-mono text-xs">80</code> {{t $ "page.docs.the_86c4f49b"}} <em>{{t $ "page.docs.catch_all"}}</em> upstream — `handle { reverse_proxy nextcloud:80 }`)</li>
+      <li><strong>{{t $ "page.docs.forward_host_port"}}</strong>: <code class="px-1 bg-ink-100 rounded font-mono text-xs">nextcloud</code> / <code class="px-1 bg-ink-100 rounded font-mono text-xs">80</code> {{t $ "page.docs.the_86c4f49b"}} <em>{{t $ "page.docs.catch_all"}}</em> {{t $ "docs.guide.upstream_example"}}</li>
       <li><strong>{{t $ "page.docs.path_redirects"}}</strong> {{t $ "page.docs.two_rows"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">/.well-known/carddav</code> → 301 → <code class="px-1 bg-ink-100 rounded font-mono text-xs">/remote.php/dav</code>{{t $ "page.docs.and_the_same_for"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">/.well-known/caldav</code></li>
       <li><strong>{{t $ "page.docs.path_based_upstream_overrides"}}</strong> {{t $ "page.docs.two_rows"}}
         <ul class="list-disc ml-5 mt-1">
@@ -221,7 +221,7 @@
       <li>{{t $ "page.docs.https_termination_auto_cert_via_let_s_encrypt_ze"}}</li>
       <li>{{t $ "page.docs.http_https_auto_redirect_when_auto_ssl_is_on"}}</li>
     </ul>
-    <p class="mt-3"><strong>{{t $ "page.docs.so_why_does_caddyui_have"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">Add X-Forwarded-Host</code> / <code class="px-1 bg-ink-100 rounded font-mono text-xs">Add X-Forwarded-For</code> {{t $ "page.docs.toggles_if_caddy_adds_them_anyway"}}</strong> {{t $ "page.docs.three_reasons"}}</p>
+    <p class="mt-3"><strong>{{t $ "page.docs.so_why_does_caddyui_have"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">{{t $ "docs.guide.add_host"}}</code> / <code class="px-1 bg-ink-100 rounded font-mono text-xs">{{t $ "docs.guide.add_for"}}</code> {{t $ "page.docs.toggles_if_caddy_adds_them_anyway"}}</strong> {{t $ "page.docs.three_reasons"}}</p>
     <ul class="list-disc ml-5 space-y-1">
       <li><strong>{{t $ "page.docs.explicit_override"}}</strong> {{t $ "page.docs.the_toggle_uses"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">set</code> {{t $ "page.docs.semantics_it_forces_the_value_if_something_earli"}} <code class="px-1 bg-ink-100 rounded font-mono text-xs">rewrite</code> {{t $ "page.docs.directive_the_toggle_still_sends_the_original_ex"}}</li>
       <li><strong>{{t $ "page.docs.audit_clarity"}}</strong> {{t $ "page.docs.a_teammate_reading_the_host_s_configuration_sees"}}</li>
@@ -230,7 +230,7 @@
     <p class="mt-2">{{t $ "page.docs.bottom_line_leaving_these_toggles"}} <em>{{t $ "page.docs.off"}}</em> {{t $ "page.docs.is_fine_caddy_still_does_the_right_thing_turning"}} <em>{{t $ "page.docs.on"}}</em> {{t $ "page.docs.is_also_fine_they_just_re_set_the_value_caddy_wa"}}</p>
 
     <h3 class="text-base font-semibold text-ink-900 pt-4">{{t $ "page.docs.toggles_that_do_add_something_caddy_wouldn_t"}}</h3>
-    <p>{{t $ "page.docs.these_are"}} <strong>{{t $ "page.import.not"}}</strong> {{t $ "page.docs.caddy_defaults_and_only_ship_to_the_upstream_if_y"}}</p>
+    <p>{{t $ "page.docs.these_are"}} <strong>{{t $ "docs.guide.not_default"}}</strong> {{t $ "page.docs.caddy_defaults_and_only_ship_to_the_upstream_if_y"}}</p>
     <ul class="list-disc ml-5 space-y-1">
       <li><code class="px-1 bg-ink-100 rounded font-mono text-xs">X-Real-IP</code> {{t $ "page.docs.nginx_convention_caddy_doesn_t_add_this"}}</li>
       <li><code class="px-1 bg-ink-100 rounded font-mono text-xs">X-Real-Scheme</code>, <code class="px-1 bg-ink-100 rounded font-mono text-xs">X-Forwarded-Method</code>, <code class="px-1 bg-ink-100 rounded font-mono text-xs">X-Forwarded-Path</code>, <code class="px-1 bg-ink-100 rounded font-mono text-xs">X-Forwarded-URI</code></li>
@@ -257,7 +257,7 @@
     Redirections
   </h2>
   <div class="bg-white border border-ink-200 rounded-xl shadow-card p-5 text-sm text-ink-700 leading-relaxed space-y-3">
-    <p>{{t $ "page.docs.a_file_path_certificate"}} <strong>redirection</strong> {{t $ "page.docs.sends_visitors_from_an_old_hostname_to_a_new_one"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">old.example.com → new.example.com</code>.</p>
+    <p>{{t $ "page.docs.a_file_path_certificate"}} <strong>{{t $ "docs.guide.redirect"}}</strong> {{t $ "page.docs.sends_visitors_from_an_old_hostname_to_a_new_one"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">old.example.com → new.example.com</code>.</p>
     <p>{{t $ "page.docs.pick_the_right_code_on_the_form"}}</p>
     <ul class="space-y-1.5">
       <li><span class="inline-block font-mono font-semibold text-brand-700 w-10">301</span><strong>{{t $ "page.docs.moved_permanently"}}</strong> {{t $ "page.docs.browsers_search_engines_cache_forever_use_for_pe"}}</li>
@@ -315,22 +315,22 @@
     <p>{{t $ "page.docs.leaving_a_covered_proxy_host_on"}} <strong>{{t $ "page.docs.auto_let_s_encrypt_zerossl"}}</strong> {{t $ "page.docs.reuses_the_managed_wildcard_caddyui_suppresses_a"}}</p>
     <h3 class="text-sm font-semibold text-ink-900 pt-2">{{t $ "page.docs.internal_ca_self_signed_for_local_services"}}</h3>
     <p>{{t $ "page.docs.for_a_service_on_a_private_network_where_a_publi"}} <strong>{{t $ "page.docs.caddy_s_built_in_internal_ca"}}</strong> {{t $ "page.docs.instead_of_acme_on_the_proxy_host_s"}} <strong>TLS</strong> {{t $ "page.docs.section_with_the_certificate_left_on"}} <strong>{{t $ "page.docs.auto"}}</strong> {{t $ "page.docs.tick"}} <strong>{{t $ "page.docs.internal_ca_self_signed"}}</strong>{{t $ "page.docs.since_v2_46_0_caddyui_then_issues_that_host_from"}} <code class="font-mono">internal</code> {{t $ "page.docs.issuer_the_equivalent_of_a"}} <code class="font-mono">tls internal</code> {{t $ "page.docs.block_and_skips_acme_dns_01_for_it_the"}} <code class="font-mono">internal</code> {{t $ "page.docs.issuer_is_a_core_caddy_module_so_no_special_cadd"}} <strong>{{t $ "page.docs.trust_caddy_s_root_ca"}}</strong> (<code class="font-mono">pki/authorities/local/root.crt</code> {{t $ "page.docs.under_caddy_s_data_directory_or_they_will_see_a_c"}}</p>
-    <h3 id="internal-ca-p384" class="text-sm font-semibold text-ink-900 pt-2 scroll-mt-20">Internal CA key type (P-256) and Chrome</h3>
-    <p>Caddy's local CA ("Caddy Local Authority") creates its root and intermediate with <strong>ECDSA P-256</strong> keys; Caddy v2.11 has no setting to change that. From <strong>15 March 2027</strong> Chrome stops trusting any certificate chain with a P-256 CA key. This only matters if you have made browsers trust Caddy's root — clients that never trusted it see a warning either way, and API clients that pin the root are not affected by Chrome's policy.</p>
-    <p>If browsers do trust it, give Caddy a P-384 root and intermediate of your own. Create them (for example with <code class="font-mono">openssl ecparam -name secp384r1 -genkey</code> and <code class="font-mono">openssl req -x509</code> for the root, then an intermediate signed by it), put the files in the Caddy container, and add this to Caddy's JSON config under <code class="font-mono">apps.pki</code> (Caddyfile: the <code class="font-mono">pki { ca local { root { … } intermediate { … } } }</code> global option):</p>
+    <h3 id="internal-ca-p384" class="text-sm font-semibold text-ink-900 pt-2 scroll-mt-20">{{t $ "docs.guide.internal_ca"}}</h3>
+    <p>{{t $ "docs.guide.local_ca"}} <strong>ECDSA P-256</strong> {{t $ "docs.guide.key_type"}} <strong>{{t $ "docs.guide.date"}}</strong> {{t $ "docs.guide.trust"}}</p>
+    <p>{{t $ "docs.guide.root"}} <code class="font-mono">openssl ecparam -name secp384r1 -genkey</code> {{t $ "docs.guide.and"}} <code class="font-mono">openssl req -x509</code> {{t $ "docs.guide.intermediate"}} <code class="font-mono">apps.pki</code> {{t $ "docs.guide.pki"}} <code class="font-mono">pki { ca local { root { … } intermediate { … } } }</code> {{t $ "docs.guide.global"}}</p>
     <pre class="bg-ink-50 border border-ink-200 rounded-lg p-3 text-xs font-mono overflow-x-auto">"pki": {"certificate_authorities": {"local": {
   "root":         {"format": "pem_file", "certificate": "/data/pki/root.crt", "private_key": "/data/pki/root.key"},
   "intermediate": {"format": "pem_file", "certificate": "/data/pki/intermediate.crt", "private_key": "/data/pki/intermediate.key"}
 }}}</pre>
-    <p>Then re-distribute the new root to the clients that trusted the old one. Internal TLS hosts pick up the new chain when their certificates renew (or after you delete them from Caddy's storage). The Settings › DNS <strong>Certificate key type</strong> setting does not change the internal CA — it sets the key of ACME (Let's Encrypt / ZeroSSL) certificates.</p>
-    <h3 class="text-sm font-semibold text-ink-900 pt-2">P-256 CA chains and the certificate key type</h3>
-    <p>CaddyUI flags any certificate whose served or stored chain includes an ECDSA P-256 <em>CA</em> certificate (the leaf may stay P-256; a root the server does not send cannot be checked): on the Certificates list, on Inspect (stored PEM, readable file or the live TLS probe), on the managed-certificate live status, and as a dashboard recommendation listing the affected hosts. Let's Encrypt chains are P-384/RSA and are fine; Google Trust Services WE1 and some ZeroSSL, SSL.com and Sectigo intermediates are P-256. To fix a flagged certificate, get it from a CA with a P-384 or RSA chain.</p>
-    <p><strong>Settings › DNS › Certificate key type</strong> chooses the key of the certificates Caddy obtains over ACME: Caddy default (P-256), P-384 (recommended by Let's Encrypt since 3 Dec 2026), RSA 2048, RSA 4096 or Ed25519. CaddyUI writes it as <code class="font-mono">key_type</code> on its Managed DNS automation policies and on the catch-all policy. It only affects certificates obtained or renewed after the change; "Caddy default" writes nothing.</p>
+    <p>{{t $ "docs.guide.renew"}} <strong>{{t $ "docs.guide.cert_key"}}</strong> {{t $ "docs.guide.acme"}}</p>
+    <h3 class="text-sm font-semibold text-ink-900 pt-2">{{t $ "docs.guide.chain_title"}}</h3>
+    <p>{{t $ "docs.guide.chain"}} <em>CA</em> {{t $ "docs.guide.chain_warning"}}</p>
+    <p><strong>{{t $ "docs.guide.key_setting"}}</strong> {{t $ "docs.guide.acme_key"}} <code class="font-mono">key_type</code> {{t $ "docs.guide.acme_policy"}}</p>
     <h3 class="text-sm font-semibold text-ink-900 pt-2">{{t $ "page.docs.export_a_managed_certificate_to_a_directory"}}</h3>
     <p>{{t $ "page.docs.other_services_on_the_same_host_a_mail_server_is"}} <strong>{{t $ "page.docs.exported_to_a_directory"}}</strong>{{t $ "page.docs.mount_the_node_s_caddy_data_volume_into_the_cadd"}} <code class="font-mono">caddy_data:/caddy-data:ro</code>{{t $ "page.docs.enter_that_mount_path_under"}} <strong>{{t $ "page.docs.caddy_fleet_edit_server_data_directory"}}</strong>{{t $ "page.docs.then_set_an_export_directory_and_file_names_on_t"}} <code class="font-mono">fullchain.pem</code> {{t $ "page.middleware_profiles.and"}} <code class="font-mono">privkey.pem</code>{{t $ "page.docs.caddyui_copies_the_files_out_of_caddy_s_storage_a"}} <strong>{{t $ "page.docs.export_now"}}</strong>{{t $ "page.docs.the_certificate_form_shows_the_last_export_seria"}}</p>
     <p><strong>{{t $ "page.docs.permissions"}}</strong> {{t $ "page.docs.caddy_keeps_its_data_volume_private_to_the_user_i"}} <code class="font-mono">0700</code>{{t $ "page.docs.in_the_official_image_while_the_caddyui_containe"}} <code class="font-mono">caddyui</code> {{t $ "page.docs.service_as_root"}} <code class="font-mono">user: "0:0"</code> {{t $ "page.docs.in_the_compose_file_the_data_mount_can_stay_read"}} <em>permission denied</em> {{t $ "page.docs.message_that_says_so_before_v2_61_2_it_misleadin"}}</p>
     <h3 class="text-sm font-semibold text-ink-900 pt-2">{{t $ "page.docs.file_path_certificates"}}</h3>
-    <p>{{t $ "page.docs.a_file_path_certificate"}} <strong>{{t $ "page.docs.file_path"}}</strong> {{t $ "page.docs.certificate_names_files"}} <em>{{t $ "page.docs.inside_the_caddy_container"}}</em> {{t $ "page.docs.for_example_a_certbot_managed_wildcard_mounted_a"}} <code class="font-mono">/certs</code>{{t $ "page.docs.caddyui_runs_in_its_own_container_so_it_usually_c"}} <strong>{{t $ "page.docs.refresh_status"}}</strong>{{t $ "page.docs.the_certificates_page_marks_such_rows"}} <em>{{t $ "page.docs.live_tls_probe"}}</em>{{t $ "page.docs.and"}} <strong>{{t $ "page.docs.inspect"}}</strong> {{t $ "page.docs.shows_the_full_served_certificate_plus_a"}} <em>{{t $ "page.docs.live_check"}}</em> {{t $ "page.docs.card"}}</p>
+    <p>{{t $ "docs.guide.file_certificate"}} <strong>{{t $ "page.docs.file_path"}}</strong> {{t $ "page.docs.certificate_names_files"}} <em>{{t $ "page.docs.inside_the_caddy_container"}}</em> {{t $ "page.docs.for_example_a_certbot_managed_wildcard_mounted_a"}} <code class="font-mono">/certs</code>{{t $ "page.docs.caddyui_runs_in_its_own_container_so_it_usually_c"}} <strong>{{t $ "page.docs.refresh_status"}}</strong>{{t $ "page.docs.the_certificates_page_marks_such_rows"}} <em>{{t $ "page.docs.live_tls_probe"}}</em>{{t $ "page.docs.and"}} <strong>{{t $ "page.docs.inspect"}}</strong> {{t $ "page.docs.shows_the_full_served_certificate_plus_a"}} <em>{{t $ "page.docs.live_check"}}</em> {{t $ "page.docs.card"}}</p>
     <p>{{t $ "page.docs.to_let_caddyui_read_the_file_itself_mount_the_sa"}} <strong>{{t $ "page.docs.read_only_at_the_same_path"}}</strong>{{t $ "page.docs.for_example"}} <code class="font-mono">- /certs:/certs:ro</code> {{t $ "page.docs.under_the"}} <code class="font-mono">caddyui</code> {{t $ "page.docs.service_the_shipped"}} <code class="font-mono">docker-compose.yml</code> {{t $ "page.docs.carries_a_commented_example_then_inspect_reads_t"}}</p>
   </div>
 </section>
@@ -407,7 +407,7 @@
     <ol class="list-decimal ml-5 space-y-1.5">
       <li>{{t $ "page.docs.log_in_to_namecheap_and_go_to"}} <a href="https://ap.www.namecheap.com/settings/tools/apiaccess/" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700">Profile → Tools → API Access</a>{{t $ "page.docs.enable"}} <em>{{t $ "page.docs.api_access"}}</em> {{t $ "page.docs.and_generate_a_key"}}</li>
       <li>{{t $ "page.docs.on_the_same_page_add_your_server_s_public_ip_to_t"}} <strong>{{t $ "page.docs.whitelisted_ips"}}</strong> {{t $ "page.docs.list_every_request_carries_the_ip_and_namecheap_r"}}</li>
-      <li>{{t $ "page.docs.in"}} <a href="/settings" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.settings_namecheap_dns"}}</a>{{t $ "page.docs.fill_in"}} <em>{{t $ "page.docs.api_user"}}</em> {{t $ "page.docs.your_namecheap_username"}} <em>{{t $ "page.docs.api_key"}}</em>{{t $ "page.docs.and"}} <em>{{t $ "page.docs.whitelisted_ip"}}</em> {{t $ "page.docs.the_same_ip_you_just_whitelisted_usually_the_sam"}}</li>
+      <li>{{t $ "page.docs.in"}} <a href="/settings" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.settings_namecheap_dns"}}</a>{{t $ "page.docs.fill_in"}} <em>{{t $ "page.docs.api_user"}}</em> {{t $ "page.docs.your_namecheap_username"}} <em>{{t $ "page.docs.api_key"}}</em>{{t $ "docs.guide.and_item"}} <em>{{t $ "page.docs.whitelisted_ip"}}</em> {{t $ "page.docs.the_same_ip_you_just_whitelisted_usually_the_sam"}}</li>
     </ol>
     <p class="text-xs text-ink-500"><strong>{{t $ "page.docs.under_the_hood"}}</strong> {{t $ "page.docs.namecheap_s_api_doesn_t_support_per_record_crud_e"}} <em>{{t $ "page.docs.at_the_same_time"}}</em> {{t $ "page.docs.an_ip_retarget_job_is_running_you_may_see_one_si"}}</p>
     <p class="text-xs text-ink-500"><a href="#dns-01-propagation" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.dns01.namecheap_tip"}}</a></p>
@@ -573,7 +573,7 @@
   </h2>
   <div class="bg-white border border-ink-200 rounded-xl shadow-card p-5 text-sm text-ink-700 leading-relaxed space-y-3">
     <p>{{t $ "page.docs.every_time_you_save_a_rule_caddyui_records_a"}} <strong>{{t $ "page.docs.snapshot"}}</strong> {{t $ "page.docs.of_the_full_caddy_config_if_something_goes_wrong"}} <a href="/snapshots" class="text-brand-600 hover:text-brand-700">{{t $ "nav.snapshots"}}</a> {{t $ "page.docs.and_restore_an_earlier_version_with_one_click"}}</p>
-    <p>You can also download the raw config JSON to keep off-box. {{if eq .DatabaseBackend "mariadb"}}MariaDB installations use <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">mariadb-dump</code> or platform-managed backups for disaster recovery.{{else}}Admins get a <a href="/backup" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.full_sqlite_database_backup"}}</a> endpoint for disaster recovery.{{end}}</p>
+    <p>{{t $ "docs.guide.raw_json"}} {{if eq .DatabaseBackend "mariadb"}}{{t $ "docs.guide.mariadb"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">mariadb-dump</code> {{t $ "docs.guide.mariadb_backup"}}{{else}}{{t $ "docs.guide.sqlite"}} <a href="/backup" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.full_sqlite_database_backup"}}</a> {{t $ "docs.guide.sqlite_backup"}}{{end}}</p>
   </div>
 </section>
 
@@ -648,7 +648,7 @@
     <p>{{t $ "page.docs.register_caddyui_with_your_provider_using_the_ca"}} <a href="/settings/security" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.settings_security_sso"}}</a> {{t $ "page.docs.it_ends_in"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">/auth/oidc/callback</code>{{t $ "page.docs.and_the_full_value_is_printed_under_the"}} <em>{{t $ "settings.security.oidc.redirect"}}</em> {{t $ "page.docs.field_registering_the_bare"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">/auth/oidc</code> {{t $ "page.docs.path_is_the_usual_first_mistake_and_the_provider"}}</p>
     <p>{{t $ "page.docs.with_b708724a"}} <strong>{{t $ "settings.security.oidc.auto_create"}}</strong> {{t $ "page.docs.on_a_first_time_sso_user_is_provisioned_with_the"}} <strong>{{t $ "page.docs.default_role"}}</strong> {{t $ "page.docs.you_choose_since_v2_65_0"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">view</code> {{t $ "page.docs.unless_changed_to_take_the_role_from_your_direct"}} <strong>{{t $ "page.docs.groups_claim"}}</strong> {{t $ "page.docs.your_idp_sends_and_add"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">group|role</code> {{t $ "page.docs.rules_first_match_wins_so_list_the_most_privileg"}} <a href="/users" class="text-brand-600 hover:text-brand-700">{{t $ "nav.users"}}</a>.</p>
     <h3 class="text-sm font-semibold text-ink-900 mt-4 mb-1">{{t $ "docs.guide.signing_in_with_google"}}</h3>
-    <p>{{t $ "docs.guide.google_is_an_ordinary_oidc_provider_so_it_needs_no_special"}} <strong>OAuth client ID</strong> of type <em>Web application</em>{{t $ "docs.guide.then_fill_in"}} <a href="/settings/security" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.settings_security_sso"}}</a>:</p>
+    <p>{{t $ "docs.guide.google_is_an_ordinary_oidc_provider_so_it_needs_no_special"}} <strong>{{t $ "docs.guide.oauth_client"}}</strong> {{t $ "docs.guide.type"}} <em>{{t $ "docs.guide.web_app"}}</em>{{t $ "docs.guide.then_fill_in"}} <a href="/settings/security" class="text-brand-600 hover:text-brand-700">{{t $ "page.docs.settings_security_sso"}}</a>:</p>
     <table class="w-full text-xs border border-ink-200 rounded-lg overflow-hidden my-2">
       <tbody class="font-mono">
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5 w-40">{{t $ "settings.security.oidc.issuer"}}</td><td class="px-3 py-1.5">https://accounts.google.com</td></tr>
@@ -656,9 +656,9 @@
         <tr class="border-t border-ink-200"><td class="px-3 py-1.5">{{t $ "docs.guide.client_id_secret"}}</td><td class="px-3 py-1.5 font-sans">{{t $ "docs.guide.from_the_google_cloud_credentials_page"}}</td></tr>
       </tbody>
     </table>
-    <p>{{t $ "docs.guide.register_that_redirect_url_in_google_cloud"}} <em>exactly</em>, including the <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">/callback</code> {{t $ "docs.guide.the_settings_page_prints_the_right_value_for_your_host"}}</p>
+    <p>{{t $ "docs.guide.register_that_redirect_url_in_google_cloud"}} <em>{{t $ "docs.guide.exact"}}</em>{{t $ "docs.guide.suffix"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">/callback</code> {{t $ "docs.guide.the_settings_page_prints_the_right_value_for_your_host"}}</p>
     <div class="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-xs text-amber-900 my-2">
-      <strong>{{t $ "page.docs.set"}} <em>Allowed email domains</em> {{t $ "docs.guide.before_you_enable_auto_create"}}</strong> {{t $ "docs.guide.with_a_private_provider_anyone_my_provider_authenticates_m"}} <em>{{t $ "docs.guide.every_google_account_in_the_world"}}</em>{{t $ "docs.guide.so_an_unrestricted_setup_with_auto_create_on_hands_a_caddy"}}
+      <strong>{{t $ "page.docs.set"}} <em>{{t $ "docs.guide.email_domains"}}</em> {{t $ "docs.guide.before_you_enable_auto_create"}}</strong> {{t $ "docs.guide.with_a_private_provider_anyone_my_provider_authenticates_m"}} <em>{{t $ "docs.guide.every_google_account_in_the_world"}}</em>{{t $ "docs.guide.so_an_unrestricted_setup_with_auto_create_on_hands_a_caddy"}}
     </div>
     <p>{{t $ "docs.guide.two_google_specific_notes_group_to_role_mapping_does_not_w"}} <code class="px-1 py-0.5 bg-ink-100 rounded font-mono text-xs">groups</code> {{t $ "docs.guide.claim_so_every_auto_created_user_lands_on_the_default_role"}}</p>
     {{/* Issue #158 */}}
@@ -796,7 +796,7 @@ docker network inspect caddy-net</code></pre>
         <p>{{t $ "page.docs.check_in_order"}}</p>
         <ol class="list-decimal ml-5 space-y-1">
           <li>{{t $ "page.docs.dns_a_aaaa_record_actually_points_at_this_server"}}</li>
-          <li>Ports <strong>80</strong> {{t $ "page.middleware_profiles.and"}} <strong>443</strong> {{t $ "page.docs.are_open_on_your_firewall_and_port_forwarded_to_c"}}</li>
+          <li>{{t $ "docs.guide.ports"}} <strong>80</strong> {{t $ "page.middleware_profiles.and"}} <strong>443</strong> {{t $ "page.docs.are_open_on_your_firewall_and_port_forwarded_to_c"}}</li>
           <li>{{t $ "page.docs.you_re_not_rate_limited_by_let_s_encrypt_5_fails"}}</li>
           <li>{{t $ "page.docs.for_wildcards_or_internal_only_hosts_use_a_dns_0"}}</li>
         </ol>

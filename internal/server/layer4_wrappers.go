@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/X4Applegate/caddyui/internal/models"
@@ -32,15 +33,16 @@ var layer4WrapTargets = map[string]string{
 
 var layer4SNIRe = regexp.MustCompile(`^(\*\.)?[a-z0-9]([a-z0-9._-]{0,251}[a-z0-9])?$`)
 
-// validateLayer4Shared checks the shared-port fields and normalises them.
-func validateLayer4Shared(p *models.Layer4Proxy) string {
+// validateLayer4Shared 校验并规范化共享端口的协议、匹配方式和主机名。
+func validateLayer4Shared(lang string, p *models.Layer4Proxy) string {
+	// 1. 根据端口选择支持的连接类型。
 	if models.NormalizeLayer4Protocol(p.Protocol) != models.Layer4ProtocolTCP {
-		return "Sharing a port works for TCP only — use a dedicated listener for UDP."
+		return tFunc(lang, "validation.layer4.tcp")
 	}
 	p.Protocol = models.Layer4ProtocolTCP
 	p.ListenAddr = ""
 	if _, ok := layer4WrapTargets[p.WrapServer]; !ok {
-		return "Choose which port to share: HTTPS (443) or HTTP (80)."
+		return tFunc(lang, "validation.layer4.share")
 	}
 	p.ListenPort = p.WrapPort()
 	allowed := map[string]bool{models.Layer4MatchSSH: true, models.Layer4MatchRDP: true, models.Layer4MatchPostgres: true}
@@ -51,18 +53,19 @@ func validateLayer4Shared(p *models.Layer4Proxy) string {
 	}
 	if !allowed[p.MatchKind] {
 		if p.WrapServer == models.Layer4WrapHTTPS {
-			return "On the HTTPS port, match TLS SNI hostnames, or an SSH, RDP or PostgreSQL connection."
+			return tFunc(lang, "validation.layer4.https")
 		}
-		return "On the HTTP port, match HTTP hostnames, or an SSH, RDP or PostgreSQL connection."
+		return tFunc(lang, "validation.layer4.http")
 	}
+	// 2. 仅对按主机名匹配的连接校验主机名。
 	if p.MatchKind == models.Layer4MatchTLSSNI || p.MatchKind == models.Layer4MatchHTTPHost {
 		hosts := p.MatchHostList()
 		if len(hosts) == 0 {
-			return "Enter at least one hostname to match."
+			return tFunc(lang, "validation.layer4.match")
 		}
 		for _, h := range hosts {
 			if !layer4SNIRe.MatchString(h) {
-				return fmt.Sprintf("%q is not a valid hostname (a leading *. wildcard is allowed).", h)
+				return tFunc(lang, "validation.layer4.invalid_host", "host", strconv.Quote(h))
 			}
 		}
 		p.MatchHosts = strings.Join(hosts, ", ")

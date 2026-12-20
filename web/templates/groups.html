@@ -44,7 +44,7 @@
         </td>
         <td class="px-5 py-3 font-mono text-xs text-ink-500">{{fmtIn .CreatedAt "2006-01-02"}}</td>
         <td class="px-5 py-3 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.06)]">
-          <form method="post" action="/groups/{{.ID}}/delete" class="inline" onsubmit="return confirm('Delete group {{.Name}}? Members will no longer see each other\u0027s rows.')">
+          <form method="post" action="/groups/{{.ID}}/delete" class="inline" onsubmit="return confirm({{t $ "admin.confirm.delete_group_name_members_will_no_longer" "name" .Name}})">
             <button class="text-red-600 hover:text-red-700 text-sm transition">{{t $ "ui.delete"}}</button>
           </form>
         </td>

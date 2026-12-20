@@ -1,14 +1,14 @@
-{{define "title"}}{{if .Target.ID}}Edit{{else}}Add{{end}} Caddy Server · CaddyUI{{end}}
+{{define "title"}}{{if .Target.ID}}{{t $ "fleet.edit_caddy_server"}}{{else}}{{t $ "fleet.add_caddy_server"}}{{end}} · CaddyUI{{end}}
 {{define "content"}}
 <header class="enterprise-page-header">
   <div>
   <a href="/servers" class="enterprise-back-link">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-    Caddy fleet
+    {{t $ "page.admin.caddy_fleet"}}
   </a>
-  <div class="enterprise-page-header__eyebrow">Control plane connection</div>
-  <h1>{{if .Target.ID}}Edit Caddy environment{{else}}Connect a Caddy environment{{end}}</h1>
-  <p>CaddyUI reaches Caddy through its admin API. Use a private network, Unix socket, or authenticated endpoint and choose whether this control plane may push configuration.</p>
+  <div class="enterprise-page-header__eyebrow">{{t $ "fleet.control_plane_connection"}}</div>
+  <h1>{{if .Target.ID}}{{t $ "fleet.edit_caddy_environment"}}{{else}}{{t $ "fleet.connect_a_caddy_environment"}}{{end}}</h1>
+  <p>{{t $ "fleet.caddyui_reaches_caddy_through_its_admin_api"}}</p>
   </div>
 </header>
 
@@ -25,23 +25,23 @@
 <div class="ui-panel mb-6 p-6 space-y-3" data-pending-deletions>
   <div class="flex items-center justify-between gap-3">
     <div>
-      <div class="text-sm font-medium text-ink-800">Pending deletions on targets</div>
-      <p class="text-xs text-ink-500 mt-1">Deleted here, not yet removed from these targets. They are retried every minute.</p>
+      <div class="text-sm font-medium text-ink-800">{{t $ "fleet.pending_deletions_on_targets"}}</div>
+      <p class="text-xs text-ink-500 mt-1">{{t $ "fleet.deleted_here_not_yet_removed_from_these"}}</p>
     </div>
-    <form method="post" action="/servers/{{.Target.ID}}/pending-deletions/retry"><button class="ui-button">Retry now</button></form>
+    <form method="post" action="/servers/{{.Target.ID}}/pending-deletions/retry"><button class="ui-button">{{t $ "fleet.retry_now"}}</button></form>
   </div>
   <ul class="divide-y divide-ink-100 text-sm">
     {{range .PendingDeletions}}
     <li class="py-2 flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="text-ink-800">{{.ResourceKind}} <span class="font-mono">{{.Label}}</span> → <strong>{{if .TargetName}}{{.TargetName}}{{else}}server {{.TargetServerID}}{{end}}</strong></div>
-        <div class="text-xs text-ink-500">{{.Attempts}} attempt(s){{if .LastError}} · last error: {{.LastError}}{{end}}</div>
+        <div class="text-ink-800">{{.ResourceKind}} <span class="font-mono">{{.Label}}</span> → <strong>{{if .TargetName}}{{.TargetName}}{{else}}{{t $ "fleet.server"}} {{.TargetServerID}}{{end}}</strong></div>
+        <div class="text-xs text-ink-500">{{.Attempts}} {{t $ "fleet.attempt_s"}}{{if .LastError}} {{t $ "fleet.last_error"}} {{.LastError}}{{end}}</div>
       </div>
-      <form method="post" action="/servers/{{$.Target.ID}}/pending-deletions/discard" onsubmit="return confirm('Forget this pending deletion? The copy on the target, if it still exists, will stay.')">
+      <form method="post" action="/servers/{{$.Target.ID}}/pending-deletions/discard" onsubmit="return confirm({{t $ "admin.confirm.forget_this_pending_deletion_the_copy_on"}})">
         <input type="hidden" name="kind" value="{{.ResourceKind}}" />
         <input type="hidden" name="source_resource_id" value="{{.SourceResourceID}}" />
         <input type="hidden" name="target_server_id" value="{{.TargetServerID}}" />
-        <button class="ui-button ui-button--quiet text-red-600">Discard</button>
+        <button class="ui-button ui-button--quiet text-red-600">{{t $ "fleet.discard"}}</button>
       </form>
     </li>
     {{end}}
@@ -51,36 +51,36 @@
 
 <div class="server-form-layout">
   <aside class="ui-panel server-form-guide">
-    <div class="server-form-guide__eyebrow">Connection workflow</div>
+    <div class="server-form-guide__eyebrow">{{t $ "fleet.connection_workflow"}}</div>
     <ol>
-      <li class="is-current"><span>1</span><div><strong>Identify</strong><small>Name the environment</small></div></li>
-      <li><span>2</span><div><strong>Connect</strong><small>Set the protected admin endpoint</small></div></li>
-      <li><span>3</span><div><strong>Authorize</strong><small>Choose managed or external policy</small></div></li>
+      <li class="is-current"><span>1</span><div><strong>{{t $ "fleet.identify"}}</strong><small>{{t $ "fleet.name_the_environment"}}</small></div></li>
+      <li><span>2</span><div><strong>{{t $ "fleet.connect"}}</strong><small>{{t $ "fleet.set_the_protected_admin_endpoint"}}</small></div></li>
+      <li><span>3</span><div><strong>{{t $ "fleet.authorize"}}</strong><small>{{t $ "fleet.choose_managed_or_external_policy"}}</small></div></li>
     </ol>
     <div class="server-form-guide__note">
       <span class="semantic-dot semantic-dot--warning"></span>
-      Port 2019 should never be exposed publicly without network or authentication controls.
+      {{t $ "fleet.port_2019_should_never_be_exposed_publicly"}}
     </div>
   </aside>
 
 <form method="post" action="{{if .Target.ID}}/servers/{{.Target.ID}}{{else}}/servers{{end}}" class="ui-panel server-form-panel divide-y divide-ink-100">
   <div class="p-6 space-y-4">
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Name</label>
-      <input type="text" name="name" required value="{{.Target.Name}}" placeholder="Edge · DMZ · xCave"
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "ui.name"}}</label>
+      <input type="text" name="name" required value="{{.Target.Name}}" placeholder="{{t $ "fleet.edge_dmz_xcave"}}"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
-      <p class="text-xs text-ink-500 mt-1.5">A short label you'll recognize in the list.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.a_short_label_you_ll_recognize_in"}}</p>
     </div>
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Admin URL</label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.admin_url"}}</label>
       <input type="text" name="admin_url" required value="{{.Target.AdminURL}}" placeholder="http://10.0.0.2:2019"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
       <div class="text-xs text-ink-500 mt-1.5 space-y-1">
-        <p>Where Caddy's admin API is reachable from this host. No trailing slash. Three forms are accepted:</p>
+        <p>{{t $ "fleet.where_caddy_s_admin_api_is_reachable"}}</p>
         <ul class="ml-4 space-y-0.5">
-          <li><code class="bg-ink-100 px-1 rounded font-mono">http://host:2019</code> — standard TCP (default)</li>
-          <li><code class="bg-ink-100 px-1 rounded font-mono">https://host:2019</code> — if you've wrapped port 2019 in TLS</li>
-          <li><code class="bg-ink-100 px-1 rounded font-mono">unix:///run/caddy-admin.sock</code> — Unix domain socket (local-only, zero network exposure)</li>
+          <li><code class="bg-ink-100 px-1 rounded font-mono">http://host:2019</code> {{t $ "fleet.standard_tcp_default"}}</li>
+          <li><code class="bg-ink-100 px-1 rounded font-mono">https://host:2019</code> {{t $ "fleet.if_you_ve_wrapped_port_2019_in"}}</li>
+          <li><code class="bg-ink-100 px-1 rounded font-mono">unix:///run/caddy-admin.sock</code> {{t $ "fleet.unix_domain_socket_local_only_zero_network"}}</li>
         </ul>
       </div>
     </div>
@@ -89,10 +89,10 @@
          a Docker service name that nodes on other hosts can't resolve, so they
          silently shipped nothing. */}}
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Log ingest target <span class="text-ink-400 font-normal text-xs">(optional — host:port this node sends its logs to)</span></label>
-      <input type="text" name="ingest_target" value="{{.Target.IngestTarget}}" placeholder="blank = fleet-wide target from Settings → Analytics"
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.log_ingest_target"}} <span class="text-ink-400 font-normal text-xs">{{t $ "fleet.optional_host_port_this_node_sends_its"}}</span></label>
+      <input type="text" name="ingest_target" value="{{.Target.IngestTarget}}" placeholder="{{t $ "fleet.blank_fleet_wide_target_from_settings_analytics"}}"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
-      <p class="text-xs text-ink-500 mt-1.5" data-ingest-help>CaddyUI configures this node to ship its access logs, certificate events and runtime logs here — that is what powers Analytics, certificate status and Server Logs for it. Blank uses the fleet-wide target from Settings → Analytics (default <code class="bg-ink-100 px-1 rounded font-mono">caddyui:9019</code>), which only works for a Caddy on the same Docker network as CaddyUI. A node on another host needs an address it can actually reach — the CaddyUI host as seen from that node, e.g. <code class="bg-ink-100 px-1 rounded font-mono">10.8.0.1:9019</code> over a VPN or <code class="bg-ink-100 px-1 rounded font-mono">192.168.1.10:9019</code> on a LAN — with port 9019 published on the CaddyUI container.</p>
+      <p class="text-xs text-ink-500 mt-1.5" data-ingest-help>{{t $ "fleet.caddyui_configures_this_node_to_ship_its"}} <code class="bg-ink-100 px-1 rounded font-mono">caddyui:9019</code>{{t $ "fleet.which_only_works_for_a_caddy_on"}} <code class="bg-ink-100 px-1 rounded font-mono">10.8.0.1:9019</code> {{t $ "fleet.over_a_vpn_or"}} <code class="bg-ink-100 px-1 rounded font-mono">192.168.1.10:9019</code> {{t $ "fleet.on_a_lan_with_port_9019_published"}}</p>
     </div>
 
     {{/* Issue #164: operator-chosen log source ID, sent by the node as
@@ -109,26 +109,26 @@
   {{/* ── v2.42.0: data directory for certificate export ── */}}
   <div class="p-6 space-y-4 border-t border-ink-100" data-data-dir-field>
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Data directory <span class="text-ink-400 font-normal text-xs">(optional — this node's Caddy data volume, as mounted inside the CaddyUI container)</span></label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.data_directory"}} <span class="text-ink-400 font-normal text-xs">{{t $ "fleet.optional_this_node_s_caddy_data_volume"}}</span></label>
       <input type="text" name="data_dir" value="{{.Target.DataDir}}" placeholder="/caddy-data"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
-      <p class="text-xs text-ink-500 mt-1.5">Lets CaddyUI read the certificates this Caddy obtained and copy them to a directory after every renewal (Certificates → edit a managed certificate → <strong>Export to a directory</strong>). Mount the node's data volume into the CaddyUI container, read-only is enough — e.g. <code class="bg-ink-100 px-1 rounded font-mono">caddy_data:/caddy-data:ro</code> under the caddyui service — and enter the mount path here. Caddy keeps that volume private to its own user (root, mode 0700), so the caddyui container must run as root for the export to work — add <code class="bg-ink-100 px-1 rounded font-mono">user: "0:0"</code> to the caddyui service. Only possible for a Caddy whose volume this CaddyUI host can see; leave blank for remote nodes.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.lets_caddyui_read_the_certificates_this_caddy"}} <strong>{{t $ "fleet.export_to_a_directory"}}</strong>{{t $ "fleet.mount_the_node_s_data_volume_into"}} <code class="bg-ink-100 px-1 rounded font-mono">caddy_data:/caddy-data:ro</code> {{t $ "fleet.under_the_caddyui_service_and_enter_the"}} <code class="bg-ink-100 px-1 rounded font-mono">user: "0:0"</code> {{t $ "fleet.to_the_caddyui_service_only_possible_for"}}</p>
     </div>
   </div>
 
   {{/* ── v2.56.0 (issue #113): layer4 app Caddyfile block ── */}}
   <div id="layer4-raw" class="p-6 space-y-4 border-t border-ink-100" data-layer4-field>
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Layer4 app <span class="text-ink-400 font-normal text-xs">(optional — TCP/UDP routing via github.com/mholt/caddy-l4)</span></label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.layer4_app"}} <span class="text-ink-400 font-normal text-xs">{{t $ "fleet.optional_tcp_udp_routing_via_github_com"}}</span></label>
       <textarea name="layer4_caddyfile" rows="10" spellcheck="false" placeholder="layer4 {&#10;    :8443 {&#10;        route {&#10;            proxy 127.0.0.1:9000&#10;        }&#10;    }&#10;}"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition">{{.Target.Layer4Caddyfile}}</textarea>
-      <p class="text-xs text-ink-500 mt-1.5">Paste a complete <code class="bg-ink-100 px-1 rounded font-mono">layer4 { ... }</code> block, including the wrapper — CaddyUI sends it to this server's own admin API to adapt, and merges only the resulting <code class="bg-ink-100 px-1 rounded font-mono">apps.layer4</code> subtree into the config it pushes on every sync. Anything else the paste happens to adapt to is discarded. Requires a Caddy build with the <code class="bg-ink-100 px-1 rounded font-mono">caddy-l4</code> module compiled in — e.g. the <code class="bg-ink-100 px-1 rounded font-mono">applegater/caddyui-caddy</code> image. Checked against this server's admin API before saving. Leave blank to run no layer4 app here (default).</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.paste_a_complete"}} <code class="bg-ink-100 px-1 rounded font-mono">layer4 { ... }</code> {{t $ "fleet.block_including_the_wrapper_caddyui_sends_it"}} <code class="bg-ink-100 px-1 rounded font-mono">apps.layer4</code> {{t $ "fleet.subtree_into_the_config_it_pushes_on"}} <code class="bg-ink-100 px-1 rounded font-mono">caddy-l4</code> {{t $ "fleet.module_compiled_in_e_g_the"}} <code class="bg-ink-100 px-1 rounded font-mono">applegater/caddyui-caddy</code> {{t $ "fleet.image_checked_against_this_server_s_admin"}}</p>
     </div>
 
     {{if .OtherServers}}
     <div>
-      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-2">Also copy to</div>
-      <p class="text-xs text-ink-400 mb-3">Copy this exact layer4 Caddyfile text to other servers' own layer4 field too. Each target is checked against its own admin API — one without the caddy-l4 module compiled in is skipped and recorded in its activity log instead of silently breaking on its next sync.</p>
+      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium mb-2">{{t $ "fleet.also_copy_to"}}</div>
+      <p class="text-xs text-ink-400 mb-3">{{t $ "fleet.copy_this_exact_layer4_caddyfile_text_to"}}</p>
       <div class="space-y-2">
         {{range .OtherServers}}
         <label class="flex items-center gap-2.5 cursor-pointer select-none">
@@ -149,10 +149,10 @@
   {{if .OtherServers}}
   <div class="p-6 space-y-3 border-t border-ink-100" data-default-deploy-targets>
     <div>
-      <div class="text-sm font-medium text-ink-800">Automatic deployment targets <span class="text-ink-400 font-normal text-xs">(optional — use this server as a configuration source)</span></div>
-      <p class="text-xs text-ink-500 mt-1.5">Every proxy host, redirection, advanced route and Layer4 proxy you create or edit <em>on this server</em> in the web UI is automatically deployed to the servers ticked here too — no need to tick <strong>Also deploy to</strong> on each save. Those forms show these servers as <em>default</em>; the per-resource picker stays available for one-off extra targets. To keep a single resource off every other server, mark it <strong>node-local</strong>.</p>
-      <p class="text-xs text-ink-500 mt-1.5">Quick enable/disable and maintenance toggles and bulk actions are deployed too. <strong>What this does not do:</strong> Caddyfile import and the REST API do not deploy, and resources that already exist are not copied when you add a target; each is deployed the next time it is saved. For a one-time bulk copy use <strong>Sync from current</strong> on the target server. Certificates keep their own per-certificate targets. Deleting a resource here leaves its copies in place unless you tick <strong>Propagate deletions</strong> below.</p>
-      <p class="text-xs text-ink-500 mt-1.5">Deploying happens as part of the save, so a target that cannot be reached can delay it by up to ~10 seconds (the failure is recorded in the Activity Log). Set targets on the source only — a server that already deploys to this one can't be chosen, so two servers can never point at each other.</p>
+      <div class="text-sm font-medium text-ink-800">{{t $ "fleet.automatic_deployment_targets"}} <span class="text-ink-400 font-normal text-xs">{{t $ "fleet.optional_use_this_server_as_a_configuration"}}</span></div>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.every_proxy_host_redirection_advanced_route_and"}} <em>{{t $ "fleet.on_this_server"}}</em> {{t $ "fleet.in_the_web_ui_is_automatically_deployed"}} <strong>{{t $ "fleet.also_deploy_to"}}</strong> {{t $ "fleet.on_each_save_those_forms_show_these"}} <em>{{t $ "fleet.default"}}</em>{{t $ "fleet.the_per_resource_picker_stays_available_for"}} <strong>{{t $ "fleet.node_local"}}</strong>.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.quick_enable_disable_and_maintenance_toggles_and"}} <strong>{{t $ "fleet.what_this_does_not_do"}}</strong> {{t $ "fleet.caddyfile_import_and_the_rest_api_do"}} <strong>{{t $ "fleet.sync_from_current"}}</strong> {{t $ "fleet.on_the_target_server_certificates_keep_their"}} <strong>{{t $ "fleet.propagate_deletions"}}</strong> {{t $ "fleet.below"}}</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.deploying_happens_as_part_of_the_save"}}</p>
     </div>
     <div class="space-y-2">
       {{range .OtherServers}}
@@ -168,8 +168,8 @@
       <label class="flex items-start gap-2.5 cursor-pointer select-none">
         <input type="checkbox" name="propagate_deletions" value="1" {{if .Target.PropagateDeletions}}checked{{end}} class="mt-0.5 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
         <span>
-          <span class="text-sm text-ink-800 font-medium">Propagate deletions to automatic deployment targets</span>
-          <span class="block text-xs text-ink-500 mt-0.5">Off by default. When on, deleting a proxy host, redirection, advanced route or Layer4 proxy on this server (web UI or REST API) also deletes the copies it previously deployed to the servers ticked above — and nothing else: target-local resources, rows created independently on a target, and copies on one-off <strong>Also deploy to</strong> servers are never removed. If a target cannot be reached, the deletion stays pending and is retried every minute until that target's Caddy has converged. If a deletion leaves a target with nothing at all, that target's live Caddy is cleared too.</span>
+          <span class="text-sm text-ink-800 font-medium">{{t $ "fleet.propagate_deletions_to_automatic_deployment_targets"}}</span>
+          <span class="block text-xs text-ink-500 mt-0.5">{{t $ "fleet.off_by_default_when_on_deleting_a"}} <strong>{{t $ "fleet.also_deploy_to"}}</strong> {{t $ "fleet.servers_are_never_removed_if_a_target"}}</span>
         </span>
       </label>
     </div>
@@ -181,21 +181,21 @@
     <div>
       <div class="flex items-center gap-2 mb-1.5">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-brand-600"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span class="text-sm font-medium text-ink-800">HTTP Basic Auth <span class="text-ink-400 font-normal">(optional)</span></span>
+        <span class="text-sm font-medium text-ink-800">{{t $ "fleet.http_basic_auth"}} <span class="text-ink-400 font-normal">{{t $ "admin.optional"}}</span></span>
       </div>
       <p class="text-xs text-ink-500 mb-3">
-        For when port 2019 sits behind a reverse proxy that enforces HTTP Basic Auth (a simpler alternative to WireGuard/Tailscale for remote admin). Leave both blank for unauthenticated admin APIs on an internal network.
+        {{t $ "fleet.for_when_port_2019_sits_behind_a"}}
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs text-ink-600 mb-1">Username</label>
+          <label class="block text-xs text-ink-600 mb-1">{{t $ "fleet.username"}}</label>
           <input type="text" name="admin_username" value="{{.Target.AdminUsername}}" autocomplete="off" placeholder="admin"
             class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
         </div>
         <div>
           <label class="block text-xs text-ink-600 mb-1">
-            Password
-            {{if and .Target.ID .Target.AdminPassword}}<span class="text-ink-400 font-normal">· leave blank to keep current</span>{{end}}
+            {{t $ "login.password"}}
+            {{if and .Target.ID .Target.AdminPassword}}<span class="text-ink-400 font-normal">{{t $ "fleet.leave_blank_to_keep_current"}}</span>{{end}}
           </label>
           <input type="password" name="admin_password" value="" autocomplete="new-password" placeholder="{{if and .Target.ID .Target.AdminPassword}}••••••••{{else}}secret{{end}}"
             class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
@@ -204,7 +204,7 @@
       {{if and .Target.ID .Target.AdminPassword}}
       <label class="inline-flex items-center gap-2 mt-3 text-xs text-ink-600 cursor-pointer">
         <input type="checkbox" name="clear_admin_password" value="1" class="rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
-        Clear saved password on this server
+        {{t $ "fleet.clear_saved_password_on_this_server"}}
       </label>
       {{end}}
     </div>
@@ -212,39 +212,39 @@
 
   <div class="p-6 space-y-4">
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-2">Type</label>
+      <label class="block text-sm font-medium text-ink-800 mb-2">{{t $ "fleet.type"}}</label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="cursor-pointer rounded-lg border border-ink-200 p-3 transition hover:border-ink-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
           <input type="radio" name="type" value="managed" class="sr-only" {{if or (eq .Target.Type "managed") (not .Target.Type)}}checked{{end}} />
-          <div class="text-sm font-medium text-ink-800">Managed</div>
-          <div class="text-xs text-ink-500 mt-0.5">CaddyUI pushes config here.</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "fleet.managed"}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "fleet.caddyui_pushes_config_here"}}</div>
         </label>
         <label class="cursor-pointer rounded-lg border border-ink-200 p-3 transition hover:border-ink-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
           <input type="radio" name="type" value="external" class="sr-only" {{if eq .Target.Type "external"}}checked{{end}} />
-          <div class="text-sm font-medium text-ink-800">External</div>
-          <div class="text-xs text-ink-500 mt-0.5">Monitor only — don't push.</div>
+          <div class="text-sm font-medium text-ink-800">{{t $ "status.external"}}</div>
+          <div class="text-xs text-ink-500 mt-0.5">{{t $ "fleet.monitor_only_don_t_push"}}</div>
         </label>
       </div>
     </div>
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Tags</label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.tags"}}</label>
       <input type="text" name="tags" value="{{.Target.Tags}}" placeholder="homelab, edge, dmz"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
-      <p class="text-xs text-ink-500 mt-1.5">Optional comma-separated labels for your own organization.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.optional_comma_separated_labels_for_your_own"}}</p>
     </div>
     <div>
-      <label class="block text-sm font-medium text-ink-800 mb-1.5">Caddy Version</label>
+      <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "fleet.caddy_version"}}</label>
       <input type="text" name="version" value="{{.Target.Version}}" placeholder="v2.11.2"
         class="w-full px-3 py-2 border border-ink-200 rounded-lg text-sm font-mono bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition" />
-      <p class="text-xs text-ink-500 mt-1.5">Optional. Run <code class="bg-ink-100 px-1 rounded">docker exec &lt;caddy&gt; caddy version</code> to find it.</p>
+      <p class="text-xs text-ink-500 mt-1.5">{{t $ "fleet.optional_run"}} <code class="bg-ink-100 px-1 rounded">docker exec &lt;caddy&gt; caddy version</code> {{t $ "fleet.to_find_it"}}</p>
     </div>
   </div>
 
   <div class="p-6 flex items-center gap-3">
     <button class="ui-button ui-button--primary">
-      {{if .Target.ID}}Save changes{{else}}Add server{{end}}
+      {{if .Target.ID}}{{t $ "admin.save_changes"}}{{else}}{{t $ "fleet.add_server"}}{{end}}
     </button>
-    <a href="/servers" class="ui-button ui-button--quiet">Cancel</a>
+    <a href="/servers" class="ui-button ui-button--quiet">{{t $ "ui.cancel"}}</a>
   </div>
 </form>
 

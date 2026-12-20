@@ -1,4 +1,4 @@
-{{define "title"}}Request explorer · CaddyUI{{end}}
+{{define "title"}}{{t $ "obs.request_explorer_caddyui"}}{{end}}
 {{define "content"}}
 
 {{/* v2.66.0 (issue #145): one filter over every dimension, so narrowing by
@@ -8,14 +8,14 @@
 <div class="flex items-center gap-2 text-xs text-ink-500 mb-2">
   <a href="/analytics?server={{if eq .SelectedServerID 0}}all{{else}}{{.SelectedServerID}}{{end}}" class="hover:text-ink-700 inline-flex items-center gap-1">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="15 18 9 12 15 6"/></svg>
-    Analytics
+    {{t $ "nav.analytics"}}
   </a>
 </div>
 
 <div class="mb-6 flex items-start justify-between gap-6 flex-wrap">
   <div>
-    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">Request explorer</h1>
-    <p class="text-sm text-ink-500 mt-1">Filter traffic by host, response status, user agent, path or client, over any window.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink-900">{{t $ "obs.request_explorer"}}</h1>
+    <p class="text-sm text-ink-500 mt-1">{{t $ "obs.filter_traffic_by_host_response_status_user"}}</p>
   </div>
   {{template "net_filter" (dict "Root" $ "Live" false)}}
 </div>
@@ -34,54 +34,54 @@
   {{end}}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">Host</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "ui.host"}}</label>
       <input name="host" value="{{.Filter.Host}}" placeholder="app.example.com"
         class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
     </div>
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">Response status</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "obs.response_status"}}</label>
       <select name="status" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
-        <option value="" {{if eq .Filter.Status ""}}selected{{end}}>Any status</option>
-        <option value="2xx" {{if eq .Filter.Status "2xx"}}selected{{end}}>2xx — success</option>
-        <option value="3xx" {{if eq .Filter.Status "3xx"}}selected{{end}}>3xx — redirect</option>
-        <option value="4xx" {{if eq .Filter.Status "4xx"}}selected{{end}}>4xx — client error</option>
-        <option value="5xx" {{if eq .Filter.Status "5xx"}}selected{{end}}>5xx — server error</option>
-        <option value="other" {{if eq .Filter.Status "other"}}selected{{end}}>Other</option>
+        <option value="" {{if eq .Filter.Status ""}}selected{{end}}>{{t $ "obs.any_status"}}</option>
+        <option value="2xx" {{if eq .Filter.Status "2xx"}}selected{{end}}>{{t $ "obs.2xx_success"}}</option>
+        <option value="3xx" {{if eq .Filter.Status "3xx"}}selected{{end}}>{{t $ "obs.3xx_redirect"}}</option>
+        <option value="4xx" {{if eq .Filter.Status "4xx"}}selected{{end}}>{{t $ "obs.4xx_client_error"}}</option>
+        <option value="5xx" {{if eq .Filter.Status "5xx"}}selected{{end}}>{{t $ "obs.5xx_server_error"}}</option>
+        <option value="other" {{if eq .Filter.Status "other"}}selected{{end}}>{{t $ "obs.other"}}</option>
       </select>
     </div>
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">Time window</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "obs.time_window"}}</label>
       <select name="window" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition"{{if .ExplicitRange}} disabled{{end}}>
-        <option value="1h" {{if eq .Filter.Window "1h"}}selected{{end}}>Last hour</option>
-        <option value="6h" {{if eq .Filter.Window "6h"}}selected{{end}}>Last 6 hours</option>
-        <option value="1d" {{if eq .Filter.Window "1d"}}selected{{end}}>Last 24 hours</option>
-        <option value="" {{if eq .Filter.Window ""}}selected{{end}}>Last 7 days</option>
-        <option value="30d" {{if eq .Filter.Window "30d"}}selected{{end}}>Last 30 days</option>
+        <option value="1h" {{if eq .Filter.Window "1h"}}selected{{end}}>{{t $ "obs.last_hour"}}</option>
+        <option value="6h" {{if eq .Filter.Window "6h"}}selected{{end}}>{{t $ "obs.last_6_hours"}}</option>
+        <option value="1d" {{if eq .Filter.Window "1d"}}selected{{end}}>{{t $ "obs.last_24_hours"}}</option>
+        <option value="" {{if eq .Filter.Window ""}}selected{{end}}>{{t $ "obs.last_7_days"}}</option>
+        <option value="30d" {{if eq .Filter.Window "30d"}}selected{{end}}>{{t $ "obs.last_30_days"}}</option>
       </select>
     </div>
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">User agent contains</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "obs.user_agent_contains"}}</label>
       <input name="ua" value="{{.Filter.UA}}" placeholder="Googlebot"
         class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
     </div>
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">Path</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "ui.path"}}</label>
       <input name="path" value="{{.Filter.Path}}" placeholder="/api/health"
         class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
     </div>
     <div>
-      <label class="block text-xs font-medium text-ink-700 mb-1">Client IP</label>
+      <label class="block text-xs font-medium text-ink-700 mb-1">{{t $ "page.observe.client_ip"}}</label>
       <input name="ip" value="{{.Filter.ClientIP}}" placeholder="203.0.113.9"
         class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">
     </div>
   </div>
   <div class="flex items-center gap-3 mt-4 flex-wrap">
-    <button type="submit" class="ui-button ui-button--primary">Search</button>
-    <a href="/analytics/requests?server={{if eq .SelectedServerID 0}}all{{else}}{{.SelectedServerID}}{{end}}" class="ui-button ui-button--quiet">Clear</a>
+    <button type="submit" class="ui-button ui-button--primary">{{t $ "ui.search"}}</button>
+    <a href="/analytics/requests?server={{if eq .SelectedServerID 0}}all{{else}}{{.SelectedServerID}}{{end}}" class="ui-button ui-button--quiet">{{t $ "ui.clear"}}</a>
     {{if .ExplicitRange}}
     <span class="text-xs text-amber-700">
-      Restricted to {{.RangeFrom.Format "2 Jan 15:04"}} – {{if .RangeTo.IsZero}}now{{else}}{{.RangeTo.Format "15:04"}}{{end}} from a chart selection.
-      <a href="/analytics/requests?host={{.Filter.Host}}&amp;status={{.Filter.Status}}&amp;ua={{.Filter.UA}}&amp;path={{.Filter.Path}}&amp;ip={{.Filter.ClientIP}}&amp;server={{if eq .SelectedServerID 0}}all{{else}}{{.SelectedServerID}}{{end}}" class="underline hover:text-amber-900">Use the whole window instead</a>
+      {{$until := t $ "obs.now"}}{{if not .RangeTo.IsZero}}{{$until = .RangeTo.Format "15:04"}}{{end}}{{t $ "obs.chart_range" "from" (.RangeFrom.Format (t $ "obs.chart_time")) "to" $until}}
+      <a href="/analytics/requests?host={{.Filter.Host}}&amp;status={{.Filter.Status}}&amp;ua={{.Filter.UA}}&amp;path={{.Filter.Path}}&amp;ip={{.Filter.ClientIP}}&amp;server={{if eq .SelectedServerID 0}}all{{else}}{{.SelectedServerID}}{{end}}" class="underline hover:text-amber-900">{{t $ "obs.use_the_whole_window_instead"}}</a>
     </span>
     {{end}}
   </div>
@@ -89,19 +89,19 @@
 
 {{if not .HasFilter}}
   <div class="bg-white border border-ink-200 rounded-xl p-8 shadow-card text-center">
-    <p class="text-sm text-ink-600">Choose at least one filter above to list matching requests.</p>
-    <p class="text-xs text-ink-400 mt-2">For example: status <strong>5xx</strong> over the last 24 hours, or a user agent containing <strong>bot</strong>.</p>
+    <p class="text-sm text-ink-600">{{t $ "obs.choose_at_least_one_filter_above_to"}}</p>
+    <p class="text-xs text-ink-400 mt-2">{{t $ "obs.filter_example_status"}} <strong>5xx</strong> {{t $ "obs.filter_example_agent"}} <strong>bot</strong>.</p>
   </div>
 {{else}}
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
     <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Matching requests</div>
+      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.matching_requests"}}</div>
       <div class="mt-1 text-2xl font-semibold text-ink-900">{{.Total}}</div>
-      <div class="text-xs text-ink-400">{{if .ExplicitRange}}selected range{{else}}{{.WindowLabel}}{{end}}</div>
+      <div class="text-xs text-ink-400">{{if .ExplicitRange}}{{t $ "obs.selected_range"}}{{else}}{{.WindowLabel}}{{end}}</div>
     </div>
     <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Status mix of these results</div>
+      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.status_mix_of_these_results"}}</div>
       <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
         <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>{{.StatusMix.S2xx}}</span>
         <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>{{.StatusMix.S3xx}}</span>
@@ -111,7 +111,7 @@
       <div class="mt-1 text-[10px] text-ink-400">2xx · 3xx · 4xx · 5xx</div>
     </div>
     <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Hosts in these results</div>
+      <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.hosts_in_these_results"}}</div>
       <div class="mt-1 space-y-0.5 max-h-24 overflow-auto">
         {{range .Facets}}
         <a href="/analytics/requests?host={{urlquery .Host}}&amp;status={{$.Filter.Status}}&amp;ua={{urlquery $.Filter.UA}}&amp;window={{$.Filter.Window}}&amp;server={{if eq $.SelectedServerID 0}}all{{else}}{{$.SelectedServerID}}{{end}}"
@@ -120,7 +120,7 @@
           <span class="text-ink-500 ml-2 shrink-0">{{.Views}}</span>
         </a>
         {{else}}
-        <div class="text-xs text-ink-400">No hosts matched.</div>
+        <div class="text-xs text-ink-400">{{t $ "obs.no_hosts_matched"}}</div>
         {{end}}
       </div>
     </div>
@@ -128,26 +128,26 @@
 
   <div class="bg-white border border-ink-200 rounded-xl shadow-card overflow-hidden">
     <div class="px-4 py-3 border-b border-ink-100 flex items-center justify-between gap-3 flex-wrap">
-      <div class="text-sm font-medium text-ink-800">Requests</div>
-      {{if .Truncated}}<div class="text-xs text-amber-700">Showing the {{.RowCount}} most recent of {{.Total}} matches — narrow the filter to see the rest.</div>{{end}}
+      <div class="text-sm font-medium text-ink-800">{{t $ "obs.requests_label"}}</div>
+      {{if .Truncated}}<div class="text-xs text-amber-700">{{t $ "obs.truncated" "rows" .RowCount "total" .Total}}</div>{{end}}
     </div>
     <div class="overflow-x-auto">
       <table class="w-full text-xs">
         <thead class="bg-ink-50 text-left text-ink-600">
           <tr>
-            <th class="px-3 py-2 font-medium">Time</th>
-            <th class="px-3 py-2 font-medium">Status</th>
-            <th class="px-3 py-2 font-medium">Host</th>
-            <th class="px-3 py-2 font-medium">Path</th>
-            <th class="px-3 py-2 font-medium">Client</th>
-            <th class="px-3 py-2 font-medium">User agent</th>
-            <th class="px-3 py-2 font-medium text-right">Time</th>
+            <th class="px-3 py-2 font-medium">{{t $ "ui.time"}}</th>
+            <th class="px-3 py-2 font-medium">{{t $ "ui.status"}}</th>
+            <th class="px-3 py-2 font-medium">{{t $ "ui.host"}}</th>
+            <th class="px-3 py-2 font-medium">{{t $ "ui.path"}}</th>
+            <th class="px-3 py-2 font-medium">{{t $ "obs.client"}}</th>
+            <th class="px-3 py-2 font-medium">{{t $ "obs.user_agent"}}</th>
+            <th class="px-3 py-2 font-medium text-right">{{t $ "obs.duration"}}</th>
           </tr>
         </thead>
         <tbody class="font-mono">
           {{range .Rows}}
           <tr class="border-t border-ink-100 hover:bg-ink-50/60">
-            <td class="px-3 py-1.5 whitespace-nowrap text-ink-600">{{.TS.Format "2 Jan 15:04:05"}}</td>
+            <td class="px-3 py-1.5 whitespace-nowrap text-ink-600">{{.TS.Format (t $ "obs.request_time")}}</td>
             <td class="px-3 py-1.5">
               {{if ge .Status 500}}<span class="text-red-600 font-semibold">{{.Status}}</span>
               {{else if ge .Status 400}}<span class="text-amber-600 font-semibold">{{.Status}}</span>
@@ -163,7 +163,7 @@
             <td class="px-3 py-1.5 text-right whitespace-nowrap text-ink-600">{{.DurationMs}} ms</td>
           </tr>
           {{else}}
-          <tr><td colspan="7" class="px-3 py-6 text-center text-ink-400 font-sans">No requests matched this filter.</td></tr>
+          <tr><td colspan="7" class="px-3 py-6 text-center text-ink-400 font-sans">{{t $ "obs.no_requests_matched_this_filter"}}</td></tr>
           {{end}}
         </tbody>
       </table>

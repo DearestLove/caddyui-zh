@@ -9,7 +9,7 @@
   </div>
   <div class="flex gap-2 w-full sm:w-auto sm:shrink-0 flex-wrap sm:flex-nowrap">
     <a href="/servers/{{.ServerID}}/edit#layer4-raw" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-white hover:bg-ink-50 border border-ink-200 text-ink-700 text-sm font-medium px-4 py-2 rounded-lg transition" title="{{t $ "page.layer4_proxies.title.sni_routing_matchers_complex_routes_listener_wra"}}">
-      Raw Layer4 app{{if .HasRaw}} <span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.layer4_proxies.in_use"}}</span>{{end}}
+      {{t $ "manage.layer4.raw"}}{{if .HasRaw}} <span class="text-[10px] uppercase tracking-wide rounded bg-brand-50 text-brand-700 px-1.5 py-0.5">{{t $ "page.layer4_proxies.in_use"}}</span>{{end}}
     </a>
     <a href="/layer4-proxies/new" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition">
       {{t $ "page.layer4_proxies.new_layer4_proxy"}}
@@ -43,19 +43,19 @@
           {{if .Notes}}<div class="text-xs text-ink-500 mt-0.5">{{.Notes}}</div>{{end}}
         </td>
         <td class="px-4 py-3"><span class="font-mono text-xs uppercase">{{.Protocol}}</span></td>
-        <td class="px-4 py-3 font-mono text-xs">{{.ListenDisplay}}{{if .IsShared}}<div class="font-sans text-[11px] text-ink-500 mt-0.5">{{.MatchDisplay}}{{if .TerminateTLS}} · TLS terminated{{end}}</div>{{end}}</td>
+        <td class="px-4 py-3 font-mono text-xs">{{if .IsShared}}{{t $ "manage.layer4.listen" "port" .WrapPort}}{{else}}{{.ListenDisplay}}{{end}}{{if .IsShared}}<div class="font-sans text-[11px] text-ink-500 mt-0.5">{{.MatchDisplay}}{{if .TerminateTLS}} {{t $ "manage.layer4.tls"}}{{end}}</div>{{end}}</td>
         <td class="px-4 py-3 font-mono text-xs">{{.UpstreamDisplay}}</td>
         <td class="px-4 py-3">
           <form method="post" action="/layer4-proxies/{{.ID}}/toggle">
             <button type="submit" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium {{if .Enabled}}bg-green-50 text-green-700 hover:bg-green-100{{else}}bg-ink-100 text-ink-600 hover:bg-ink-200{{end}} transition">
-              <span class="w-1.5 h-1.5 rounded-full {{if .Enabled}}bg-green-500{{else}}bg-ink-400{{end}}"></span>{{if .Enabled}}Enabled{{else}}Disabled{{end}}
+              <span class="w-1.5 h-1.5 rounded-full {{if .Enabled}}bg-green-500{{else}}bg-ink-400{{end}}"></span>{{if .Enabled}}{{t $ "ui.enabled"}}{{else}}{{t $ "ui.disabled"}}{{end}}
             </button>
           </form>
         </td>
         <td class="px-4 py-3">
           <div class="flex justify-end gap-3">
             <a href="/layer4-proxies/{{.ID}}/edit" class="text-brand-600 hover:text-brand-800 font-medium">{{t $ "ui.edit"}}</a>
-            <form method="post" action="/layer4-proxies/{{.ID}}/delete" onsubmit="return confirm('Delete this Layer4 proxy? Copies on other servers are not removed.')">
+            <form method="post" action="/layer4-proxies/{{.ID}}/delete" onsubmit="return confirm({{t $ "manage.layer4.delete"}})">
               <button type="submit" class="text-red-600 hover:text-red-800 font-medium">{{t $ "ui.delete"}}</button>
             </form>
           </div>

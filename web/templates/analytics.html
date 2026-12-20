@@ -4,9 +4,9 @@
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-ink-900">{{t $ "nav.analytics"}}</h1>
     <p class="text-sm text-ink-500 mt-1 max-w-2xl">
-      Privacy-light visitor stats built from Caddy's access logs.
-      {{if .IsAdmin}}{{if eq .SelectedServerID 0}}You're seeing events handled across the fleet.{{else}}You're seeing requests actually handled by the selected node.{{end}}
-      {{else}}You're seeing the hosts you own.{{end}}
+      {{t $ "obs.privacy_light_visitor_stats_built_from_caddy"}}
+      {{if .IsAdmin}}{{if eq .SelectedServerID 0}}{{t $ "obs.fleet_scope"}}{{else}}{{t $ "obs.node_scope"}}{{end}}
+      {{else}}{{t $ "obs.owned_scope"}}{{end}}
     </p>
     {{/* v2.66.0 (issue #145): a visible way into the explorer. The status
          chips, user-agent rows and chart bars all link there too, but a
@@ -77,14 +77,14 @@
     <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "analytics.today"}}</div>
     <div class="mt-1 flex items-baseline gap-2">
       <div class="text-2xl font-semibold text-ink-900">{{.Today.Visitors}}</div>
-      <div class="text-xs text-ink-400">visitors · {{.Today.Views}} views</div>
+      <div class="text-xs text-ink-400">{{t $ "obs.visitors_count"}} {{.Today.Views}} {{t $ "obs.views"}}</div>
     </div>
   </div>
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
-    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">Last 7 days</div>
+    <div class="text-xs uppercase tracking-wider text-ink-500 font-medium">{{t $ "obs.last_7_days"}}</div>
     <div class="mt-1 flex items-baseline gap-2">
       <div class="text-2xl font-semibold text-ink-900">{{.SevenDay.Visitors}}</div>
-      <div class="text-xs text-ink-400">visitors · {{.SevenDay.Views}} views</div>
+      <div class="text-xs text-ink-400">{{t $ "obs.visitors_count"}} {{.SevenDay.Views}} {{t $ "obs.views"}}</div>
     </div>
   </div>
   <div class="bg-white border border-ink-200 rounded-xl p-4 shadow-card">
@@ -126,7 +126,7 @@
       {{$key := $b.Hour.Unix}}
       {{$mix := index $.StatusMixByBucket $key}}
       <a href="/analytics/requests?from={{$key}}&amp;to={{addInt64 $key $bs}}&amp;server={{$srv}}">
-        <title>{{$b.Hour.Format "2 Jan 15:04"}} — {{$b.Views}} requests{{if gt $mix.S4xx 0}} · {{$mix.S4xx}}×4xx{{end}}{{if gt $mix.S5xx 0}} · {{$mix.S5xx}}×5xx{{end}}</title>
+        <title>{{$b.Hour.Format (t $ "obs.chart_time")}} — {{$b.Views}} {{t $ "obs.requests"}}{{if gt $mix.S4xx 0}} · {{$mix.S4xx}}×4xx{{end}}{{if gt $mix.S5xx 0}} · {{$mix.S5xx}}×5xx{{end}}</title>
         {{$y := 40}}
         {{$h2 := mulDivInt $mix.S2xx 38 $max}}{{if gt $h2 0}}<rect x="{{$i}}" y="{{subInt $y $h2}}" width="0.8" height="{{$h2}}" fill="#10b981" opacity="0.85"/>{{$y = subInt $y $h2}}{{end}}
         {{$h3 := mulDivInt $mix.S3xx 38 $max}}{{if gt $h3 0}}<rect x="{{$i}}" y="{{subInt $y $h3}}" width="0.8" height="{{$h3}}" fill="#0ea5e9" opacity="0.85"/>{{$y = subInt $y $h3}}{{end}}
@@ -142,7 +142,7 @@
     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#0ea5e9"></span>3xx</span>
     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#f59e0b"></span>4xx</span>
     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#ef4444"></span>5xx</span>
-    <span class="text-ink-400">· click a bar to list that hour's requests</span>
+    <span class="text-ink-400">{{t $ "obs.click_a_bar_to_list_that_hour"}}</span>
   </div>
   {{else}}
   <div class="py-8 text-center text-sm text-ink-400">{{t $ "analytics.no_data_in_the_last_24_hours"}}</div>
@@ -157,7 +157,7 @@
       <div class="text-xs text-ink-400">{{t $ "analytics.1_hour_buckets"}}</div>
     </div>
     <div class="text-xs text-ink-500 font-medium">
-      {{fmtBytes .BandwidthTotal}} total
+      {{fmtBytes .BandwidthTotal}} {{t $ "obs.total"}}
     </div>
   </div>
   {{if .BandwidthSparkline}}
@@ -196,7 +196,7 @@
         <td class="px-5 py-3 text-ink-700 font-mono">{{.Visitors}}</td>
         <td class="px-5 py-3 text-ink-700 font-mono">{{.Views}}</td>
         <td class="px-5 py-3 text-ink-600 font-mono text-xs truncate max-w-[220px]">{{.TopPath}}</td>
-        <td class="px-5 py-3 font-mono text-xs text-ink-500">{{fmtRel .LastVisit}}</td>
+        <td class="px-5 py-3 font-mono text-xs text-ink-500">{{fmtRel $ .LastVisit}}</td>
       </tr>
       {{else}}
       <tr>
@@ -206,11 +206,11 @@
           </div>
           <div class="text-ink-600 text-sm font-medium">{{t $ "analytics.no_traffic_yet"}}</div>
           <p class="text-xs text-ink-500 mt-1 max-w-sm mx-auto">
-          {{if .IsAdmin}}{{if .AnalyticsEnabled}}Waiting for Caddy to ship its first access log entry. Make sure your Caddy container can resolve the ingest target.{{else}}Enable access log forwarding in <a href="/settings/analytics" class="underline">{{t $ "analytics.settings_analytics"}}</a>.{{end}}{{else}}No traffic has been recorded for the hosts you own yet.{{end}}
+          {{if .IsAdmin}}{{if .AnalyticsEnabled}}{{t $ "obs.waiting_for_caddy_to_ship_its_first"}}{{else}}{{t $ "obs.enable_access_log_forwarding_in"}} <a href="/settings/analytics" class="underline">{{t $ "analytics.settings_analytics"}}</a>.{{end}}{{else}}{{t $ "obs.no_traffic_has_been_recorded_for_the"}}{{end}}
           </p>
           {{/* v2.37.0: with one node in scope, say where it ships its logs and why that may fail */}}
           {{with .ScopeIngest}}{{if $.IsAdmin}}
-          <p class="text-xs text-ink-500 mt-2 max-w-md mx-auto">{{.ServerName}} sends its logs to <code class="font-mono text-ink-700">{{.Target}}</code>{{if .Warning}} — <span class="text-amber-700">{{.Warning}}</span> <a href="/servers/{{.ServerID}}/edit" class="underline">{{t $ "analytics.set_its_ingest_target"}}</a>{{else}}.{{end}}</p>
+          <p class="text-xs text-ink-500 mt-2 max-w-md mx-auto">{{.ServerName}} {{t $ "obs.sends_its_logs_to"}} <code class="font-mono text-ink-700">{{.Target}}</code>{{if .Warning}} — <span class="text-amber-700">{{.Warning}}</span> <a href="/servers/{{.ServerID}}/edit" class="underline">{{t $ "analytics.set_its_ingest_target"}}</a>{{else}}.{{end}}</p>
           {{end}}{{end}}
         </td>
       </tr>
@@ -241,7 +241,7 @@
     <div><dt class="text-xs text-ink-500">{{t $ "analytics.events"}}</dt><dd class="font-mono text-ink-800">{{.IngestStats.Events}}</dd></div>
     <div><dt class="text-xs text-ink-500">{{t $ "analytics.excluded"}}</dt><dd class="font-mono text-ink-800">{{.IngestStats.Excluded}}</dd></div>
     <div><dt class="text-xs text-ink-500">{{t $ "analytics.errors"}}</dt><dd class="font-mono text-ink-800">{{.IngestStats.Errors}}</dd></div>
-    <div><dt class="text-xs text-ink-500">{{t $ "analytics.last_event"}}</dt><dd class="font-mono text-ink-800 text-xs">{{if gt .IngestStats.Events 0}}{{fmtRel .IngestStats.LastEvent}}{{else}}never{{end}}</dd></div>
+    <div><dt class="text-xs text-ink-500">{{t $ "analytics.last_event"}}</dt><dd class="font-mono text-ink-800 text-xs">{{if gt .IngestStats.Events 0}}{{fmtRel $ .IngestStats.LastEvent}}{{else}}{{t $ "relative.never"}}{{end}}</dd></div>
   </dl>
 </div>
 {{end}}

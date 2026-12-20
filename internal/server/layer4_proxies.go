@@ -105,39 +105,41 @@ var layer4HostnameRe = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9._-]{0,251}[A-
 // (Caddy's own servers, including HTTP/3 on UDP 443) and the admin API.
 var reservedLayer4Ports = map[int]string{80: "HTTP", 443: "HTTPS", 2019: "the Caddy admin API"}
 
-// validateLayer4Proxy checks a proxy's fields, returning a user-facing message.
-func validateLayer4Proxy(p *models.Layer4Proxy) string {
+// validateLayer4Proxy 校验四层代理，并按页面语言返回提示。
+func validateLayer4Proxy(lang string, p *models.Layer4Proxy) string {
+	// 1. 规范化名称和地址，检查监听方式和端口。
 	p.Name = strings.TrimSpace(p.Name)
 	if p.Name == "" || len(p.Name) > 100 || strings.ContainsAny(p.Name, "\r\n\x00") {
-		return "Name is required (up to 100 characters)."
+		return tFunc(lang, "validation.layer4.name")
 	}
 	p.Protocol = models.NormalizeLayer4Protocol(p.Protocol)
 	p.ListenAddr = strings.Trim(strings.TrimSpace(p.ListenAddr), "[]")
 	p.UpstreamHost = strings.Trim(strings.TrimSpace(p.UpstreamHost), "[]")
 	if p.Mode == models.Layer4ModeShared {
-		if msg := validateLayer4Shared(p); msg != "" {
+		if msg := validateLayer4Shared(lang, p); msg != "" {
 			return msg
 		}
 	} else {
 		p.Mode, p.WrapServer, p.MatchKind, p.MatchHosts, p.TerminateTLS = "", "", "", "", false
 		if p.ListenAddr != "" && net.ParseIP(p.ListenAddr) == nil {
-			return "Listen address must be empty (all interfaces) or an IP address."
+			return tFunc(lang, "validation.layer4.listen")
 		}
 		if p.ListenPort < 1 || p.ListenPort > 65535 {
-			return "Listen port must be between 1 and 65535."
+			return tFunc(lang, "validation.layer4.port")
 		}
 		if why, bad := reservedLayer4Ports[p.ListenPort]; bad {
-			return fmt.Sprintf("Port %d is used by %s — pick another listen port, or switch to sharing that port below.", p.ListenPort, why)
+			return tFunc(lang, "validation.layer4.reserved", "port", p.ListenPort, "service", why)
 		}
 	}
+	// 2. 校验上游主机及端口。
 	if p.UpstreamHost == "" {
-		return "Upstream host is required."
+		return tFunc(lang, "validation.layer4.host")
 	}
 	if net.ParseIP(p.UpstreamHost) == nil && !layer4HostnameRe.MatchString(p.UpstreamHost) {
-		return "Upstream host must be a hostname or an IP address (no ports, paths or spaces)."
+		return tFunc(lang, "validation.layer4.host_format")
 	}
 	if p.UpstreamPort < 1 || p.UpstreamPort > 65535 {
-		return "Upstream port must be between 1 and 65535."
+		return tFunc(lang, "validation.layer4.upstream_port")
 	}
 	return ""
 }
@@ -175,7 +177,7 @@ func parseLayer4Form(r *http.Request) *models.Layer4Proxy {
 // An accepted preview is already live (Caddy ignores validate_only;
 // T-0965). The save handlers hold a previewResync so a failed save puts
 // Caddy back to the database state.
-func (s *Server) previewLayer4Validate(serverID int64, p *models.Layer4Proxy) string {
+func (s *Server) previewLayer4Validate(lang string, serverID int64, p *models.Layer4Proxy) string {
 	srv, err := models.GetCaddyServer(s.DB, serverID)
 	if err != nil {
 		return ""
@@ -197,7 +199,7 @@ func (s *Server) previewLayer4Validate(serverID int64, p *models.Layer4Proxy) st
 	cl := s.caddyForServer(serverID)
 	app, err := layer4AppFor(cl, srv, proxies)
 	if err != nil {
-		return "Caddy rejected the layer4 configuration: " + err.Error()
+		return tFunc(lang, "validation.layer4.config", "error", err)
 	}
 	s.syncMu.Lock() // a sync must not land between the read and the load (T-0966)
 	defer s.syncMu.Unlock()
@@ -214,7 +216,7 @@ func (s *Server) previewLayer4Validate(serverID int64, p *models.Layer4Proxy) st
 	s.scrubGuardedTransport(serverID, cl, proposed)            // T-1011
 	// Applies the config when Caddy accepts it (T-0965).
 	if err := cl.LoadConfig(proposed); err != nil {
-		return "Caddy rejected this layer4 proxy: " + err.Error() + " (Layer4 needs a Caddy build with the caddy-l4 module, such as applegater/caddyui-caddy.)"
+		return tFunc(lang, "validation.layer4.proxy", "error", err)
 	}
 	s.recordPreviewBefore(serverID, current, currentJSON, proposed) // issue #293
 	return ""
@@ -272,20 +274,23 @@ func (s *Server) layer4FromURL(w http.ResponseWriter, r *http.Request) *models.L
 }
 
 func (s *Server) saveLayer4Checks(w http.ResponseWriter, r *http.Request, p *models.Layer4Proxy) bool {
-	if msg := validateLayer4Proxy(p); msg != "" {
+	// 1. 校验表单并复用本次请求的语言。
+	lang := s.requestLocale(r, s.currentUser(r))
+	if msg := validateLayer4Proxy(lang, p); msg != "" {
 		s.renderLayer4Form(w, r, p, msg)
 		return false
 	}
 	sid := s.currentServerID(r)
+	// 2. 核对端口冲突并验证已启用的代理。
 	if other, err := models.Layer4ListenConflict(s.DB, sid, *p); err != nil {
-		s.renderLayer4Form(w, r, p, "Could not check for conflicts: "+err.Error())
+		s.renderLayer4Form(w, r, p, tFunc(lang, "validation.layer4.check", "error", err))
 		return false
 	} else if other != nil {
-		s.renderLayer4Form(w, r, p, fmt.Sprintf("%s %s is already used by %q on this server.", strings.ToUpper(p.Protocol), p.ListenDisplay(), other.Name))
+		s.renderLayer4Form(w, r, p, tFunc(lang, "validation.layer4.used", "protocol", strings.ToUpper(p.Protocol), "address", p.ListenDisplay(), "name", strconv.Quote(other.Name)))
 		return false
 	}
 	if p.Enabled {
-		if msg := s.previewLayer4Validate(sid, p); msg != "" {
+		if msg := s.previewLayer4Validate(lang, sid, p); msg != "" {
 			s.renderLayer4Form(w, r, p, msg)
 			return false
 		}
@@ -383,9 +388,9 @@ func (s *Server) deleteLayer4Proxy(w http.ResponseWriter, r *http.Request) {
 	// Copies on other servers are removed only when the source server has
 	// "Propagate deletions" enabled (v2.59.0, issue #120).
 	s.propagateNotedDeletion(s.currentUserEmail(r), note)
-	msg := "Deleted " + p.Name + "."
+	msg := s.tr(r, "validation.layer4.deleted", "name", p.Name)
 	if src, _ := models.GetCaddyServer(s.DB, p.ServerID); src == nil || !src.PropagateDeletions {
-		msg += " Copies on other servers were not removed."
+		msg += s.tr(r, "validation.layer4.copies")
 	}
 	http.Redirect(w, r, "/layer4-proxies?flash="+urlQueryEscape(msg), http.StatusSeeOther)
 }
