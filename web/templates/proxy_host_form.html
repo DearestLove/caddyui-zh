@@ -1496,11 +1496,37 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
             <label class="block text-sm font-medium text-ink-800 mb-1.5">{{t $ "ph.trusted_ca_certificate_files"}}</label>
+            {{/* v2.78.2: Caddy reads these files from its own filesystem, so
+                 only an administrator sets them. A non-admin sees the list an
+                 administrator approved for the host (sent back unchanged with
+                 the form; the server refuses any other list) and the reason. */}}
+            {{if and .User (eq .User.Role "admin")}}
             <textarea name="client_auth_ca_files" rows="2"
               placeholder="/etc/caddy/tls/ManagementCA.cacert.pem"
               class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition">{{.Host.ClientAuthCAFiles}}</textarea>
+            {{if and .Host.ID (not .DefaultsMode) .Host.ClientAuthCAFiles (not .Host.ClientAuthCAFilesApprovedMatch)}}
+            {{/* v2.78.2: a list no administrator approved (saved by a non-admin
+                 account with an earlier version). Saving the form without the
+                 box ticked keeps it unapproved; changing the list approves the
+                 new one. */}}
+            <div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-client-auth-ca-approve>
+              <p>这些文件尚未由管理员设置。Caddy 会从自己的文件系统读取文件，因此此主机由普通用户所有时，不会随主机部署这些文件。批准前请确认每个路径指向你信任的 CA 证书文件。</p>
+              <label class="mt-1 flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="client_auth_ca_approve" value="on" class="w-4 h-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500">
+                <span>批准这些 CA 文件</span>
+              </label>
+            </div>
+            {{end}}
+            {{else if .Host.ClientAuthCAFilesApproved}}
+            <textarea name="client_auth_ca_files" rows="2" readonly data-client-auth-ca-readonly
+              class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm font-mono bg-ink-50 text-ink-600 cursor-not-allowed">{{.Host.ClientAuthCAFilesApproved}}</textarea>
+            {{else if .Host.ClientAuthCAFiles}}
+            <p class="text-sm text-amber-700" data-client-auth-ca-unapproved>这些 CA 文件未经管理员批准，因此启用客户端证书认证时不会部署此主机。请让管理员在主机编辑页面批准这些文件，或关闭客户端证书认证。</p>
+            {{else}}
+            <p class="text-sm text-ink-500" data-client-auth-ca-admin-only>未设置。</p>
+            {{end}}
           </div>
-          <p class="text-xs text-ink-500 sm:pt-7">{{t $ "ph.one_pem_path_per_line_as_seen"}} <strong>{{t $ "ph.inside_the_caddy_container"}}</strong> {{t $ "ph.caddy_reads_these_itself_so_the_file_has_to_be_mounted"}}</p>
+          <p class="text-xs text-ink-500 sm:pt-7">{{t $ "ph.one_pem_path_per_line_as_seen"}} <strong>{{t $ "ph.inside_the_caddy_container"}}</strong> {{t $ "ph.caddy_reads_these_itself_so_the_file_has_to_be_mounted"}} 两种证书验证模式都需要此设置。凡是由此处列出的 CA 签发的客户端证书都会被接受。{{if not (and .User (eq .User.Role "admin"))}} <strong>仅管理员可设置：</strong>Caddy 证书颁发机构文件由 Caddy 服务器读取，因此只有管理员可以设置或更改。请联系管理员设置；你仍可关闭客户端证书认证。{{end}}</p>
         </div>
         <p class="text-xs text-ink-500">{{t $ "ph.your_backend_can_read_the_certificate_through_placehold"}} <code class="font-mono text-[11px]">{{"{{"}}http.request.tls.client.certificate_der_base64{{"}}"}}</code> {{t $ "ph.or"}} <code class="font-mono text-[11px]">{{"{{"}}http.request.tls.client.subject{{"}}"}}</code> {{t $ "ph.add_them_as_a_custom_request_header_under"}} <em>{{t $ "ph.custom_headers_665"}}</em> {{t $ "ph.above_not_to_be_confused_with"}} <em>{{t $ "ph.upstream_mtls_client_certificate"}}</em> {{t $ "ph.further_down_this_form_which_is_caddy_presenting_a_cert"}} <em>{{t $ "ph.to_your_backend"}}</em>.</p>
       </div>
